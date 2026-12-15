@@ -12,11 +12,11 @@ const GRAD = 'linear-gradient(135deg,#14b8a6,#9333ea 40%,#a78bfa 70%,#f472b6)';
 const PAL = ['#14b8a6', '#9333ea', '#a78bfa', '#f472b6'];
 const APPS = {
   calendar: ['Calendar', PAL[0]], chores: ['Chores', PAL[1]], dinner: ['Dinner', PAL[2]], shopping: ['Shopping', PAL[3]],
-  todos: ['To-dos', PAL[0]], notes: ['Notes', PAL[1]], weather: ['Weather', PAL[2]], recipes: ['Recipes', PAL[3]],
+  todos: ['To-dos', PAL[0]], notes: ['Notes', PAL[1]], weather: ['Weather', PAL[2]], recipes: ['Recipes', PAL[1]],
   timers: ['Timers', PAL[0]], scan: ['Scan', PAL[1]], photos: ['Photos', PAL[2]], apps: ['All apps', PAL[3]],
   school: ['Before school', '#f472b6'], countdowns: ['Countdowns', PAL[0]], dog: ['Dog', PAL[1]], meds: ['Meds', PAL[2]], settings: ['Settings', '#6b5b8a'],
 };
-const GRID = ['calendar', 'chores', 'dinner', 'shopping', 'todos', 'school', 'weather', 'recipes'];
+const GRID = ['calendar', 'chores', 'dinner', 'shopping', 'todos', 'recipes', 'weather', 'school'];
 const DOCK = ['timers', 'scan', 'photos', 'apps'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
