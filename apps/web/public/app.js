@@ -1,4 +1,4 @@
-/* Family Hub OS 0.0.1 "Functional Test - Bloom".
+/* Family Hub OS 0.0.3 (started as 0.0.1 "Functional Test - Bloom").
    One page, tap-only, built for the 800 x 1280 portrait fridge screen.
    Everything is saved on the Pi through the small API in apps/server. */
 'use strict';
@@ -136,7 +136,7 @@ function header(app, title, extra = '', back = 'home', backLabel = 'Home') {
   return `<div class="ah">${btn('go', gl('left', 26, 'currentColor', 3) + backLabel, 'back', { v: back })}${ic(app, 64)}<h2>${esc(title || APPS[app][0])}</h2>${extra}${btn('go', av(ui.who, 64), '', { v: 'home' })}</div>`;
 }
 const addBtn = (act, label = 'Add') => btn(act, gl('plus', 26, 'currentColor', 3) + label, 'pill on');
-const editBtn = () => btn('toggleEdit', ui.edit ? 'Done' : gl('edit', 28, 'currentColor', 2.4), 'pill' + (ui.edit ? ' on' : ''), {}).replace('class="pill', `aria-label="Edit" style="${ui.edit ? '' : 'width:64px;padding:0;justify-content:center'}" class="pill`);
+const editBtn = () => btn('toggleEdit', ui.edit ? 'Done' : gl('trash', 28, 'currentColor', 2.4), 'pill' + (ui.edit ? ' on' : ''), {}).replace('class="pill', `aria-label="Delete items" style="${ui.edit ? '' : 'width:64px;padding:0;justify-content:center'}" class="pill`);
 const xBtn = (act, args) => btn(act, gl('trash', 28, '#b91c1c', 2.4), 'x', args);
 function paged(list, per, k) {
   const pages = Math.max(1, Math.ceil(list.length / per));
@@ -295,7 +295,7 @@ V.todos = () => {
     const g = grp(t); if (g !== last) { rows += `<p class="eyebrow" style="margin-top:4px">${g}</p>`; last = g; }
     const late = t.due && t.due < tk && !t.done;
     const dueTag = t.due ? `<span class="tag${late ? ' warn' : ''}">${t.due === tk ? 'Today' : late ? 'Late' : DAYS[fromKey(t.due).getDay()] + ' ' + fromKey(t.due).getDate()}</span>` : '';
-    rows += `<div class="lrow">${btn('tickTodo', `<span class="box${t.done ? ' y' : ''}">${t.done ? gl('check', 26, '#fff', 3.4) : ''}</span><b>${esc(t.title)}</b>${dueTag}<span class="by">${t.who ? esc(person(t.who).name) : 'Anyone'}</span>`, 'li' + (t.done ? ' done' : ''), { id: t.id }).replace('class="li', `style="--pc:${t.who ? pc(t.who) : '#9333ea'}" class="li`)}${ui.edit ? xBtn('delTodo', { id: t.id }) : ''}</div>`;
+    rows += `<div class="lrow">${btn('tickTodo', `<span class="box${t.done ? ' y' : ''}">${t.done ? gl('check', 26, '#fff', 3.4) : ''}</span><b>${esc(t.title)}</b>${dueTag}<span class="by">${t.who ? esc(person(t.who).name) : 'Anyone'}</span>`, 'li' + (t.done ? ' done' : ''), { id: t.id }).replace('class="li', `style="--pc:${t.who ? pc(t.who) : '#9333ea'}" class="li`)}${btn('editTodo', gl('edit', 28, 'currentColor'), 'pg', { id: t.id }).replace('class="pg"', 'class="pg" aria-label="Change"')}${ui.edit ? xBtn('delTodo', { id: t.id }) : ''}</div>`;
   }
   const filt = `<div class="flt"><span class="sm" style="font-weight:900">Show</span>${['family', ...S.people.map((p) => p.id)].map((id) => btn('todoFilter', av(id, 56, id === f, 22), '', { id })).join('')}</div>`;
   return header('todos', 'To-dos', editBtn() + addBtn('addTodo')) + `<div class="ab" style="gap:10px">${filt}${rows || `<div class="empty">${gl('todos', 80, 'var(--u)', 1.6)}Nothing to do. Nice!</div>`}${pager}<p class="foot" style="margin-top:auto">Ticked items leave the list tomorrow.</p></div>`;
@@ -397,6 +397,25 @@ V.dog = () => {
 const runningTimers = () => S.timers.filter((t) => !t.dismissed).sort((a, b) => leftMs(a) - leftMs(b));
 const leftMs = (t) => (t.pausedLeft != null ? t.pausedLeft : t.endsAt - Date.now());
 const fmtLeft = (t) => { const s = Math.max(0, Math.ceil(leftMs(t) / 1000)); const h = Math.floor(s / 3600); const m = Math.floor((s % 3600) / 60); return (h ? h + ':' + pad(m) : m) + ':' + pad(s % 60); };
+const TEAS = [
+  // name, °F, °C, seconds, colour, note
+  ['White', 175, 80, 240, '#e7d9a8', '4 to 5 min'],
+  ['Green', 175, 80, 150, '#7cb342', '2 to 3 min'],
+  ['Yerba mate', 165, 74, 240, '#9ccc65', '3 to 5 min, never boiling'],
+  ['Oolong', 195, 90, 180, '#c8a14a', '3 to 5 min'],
+  ['Black', 205, 96, 240, '#8d4e2a', '3 to 5 min'],
+  ['Chai', 212, 100, 300, '#b5651d', '5 min'],
+  ['Pu-erh', 205, 96, 180, '#5d3a1a', '3 to 4 min'],
+  ['Herbal', 212, 100, 360, '#e57373', '5 to 7 min'],
+  ['Rooibos', 212, 100, 360, '#c0502e', '5 to 7 min'],
+];
+const fmtSec = (s) => (s % 60 ? `${Math.floor(s / 60)}:${pad(s % 60)}` : `${s / 60}`);
+function teaRunning(cards) {
+  return header('timers', 'Timers') + `<div class="ab">${cards}
+<div class="seg">${btn('timerTab', 'Kitchen', '', { v: 'kitchen' })}${btn('timerTab', 'Tea', 'on', { v: 'tea' })}</div>
+<p class="sm">Heat the water to the temperature, pour, then tap the tea to start its steep timer.</p>
+<div class="teas">${TEAS.map(([n, f, c, sec, col, note]) => btn('startTea', `<span class="cup" style="background:${col}">${gl('tea', 34, '#fff', 2.2)}</span><span class="tn"><b>${n}</b><span class="tt">${f}°F <small>${c}°C</small></span><span class="sm">${note}</span></span><span class="go">${fmtSec(sec)}<small>min</small></span>`, 'tea', { n, s: sec })).join('')}</div></div>`;
+}
 V.timers = () => {
   const run = runningTimers();
   const nm = ui.timerName || 'Timer';
@@ -405,8 +424,10 @@ V.timers = () => {
     return `<div class="tmr"><span class="rg" style="background:conic-gradient(${col} 0 ${pct}%,#efe9f8 0)"><span>${gl('timers', 48, col, 2)}</span></span><div style="flex:1;min-width:0"><span class="nm">${esc(t.name)}</span><b data-timer="${t.id}">${fmtLeft(t)}</b><span class="sm">${t.pausedLeft != null ? 'Paused' : 'Done at ' + t12(`${pad(new Date(t.endsAt).getHours())}:${pad(new Date(t.endsAt).getMinutes())}`)}</span></div>
 <div style="display:flex;flex-direction:column;gap:10px">${btn('pauseTimer', gl(t.pausedLeft != null ? 'play' : 'pause', 30, 'currentColor', 3), 'pg', { id: t.id })}${btn('stopTimer', gl('stop', 30, 'currentColor', 3), 'pg', { id: t.id })}</div></div>`;
   }).join('');
+  if (ui.timerTab === 'tea') return teaRunning(run.map((t) => `<div class="tmr mini2"><span class="nm">${esc(t.name)}</span><b data-timer="${t.id}">${fmtLeft(t)}</b>${btn('pauseTimer', gl(t.pausedLeft != null ? 'play' : 'pause', 28, 'currentColor', 3), 'pg', { id: t.id })}${btn('stopTimer', gl('stop', 28, 'currentColor', 3), 'pg', { id: t.id })}</div>`).join(''));
   const names = ['Timer', 'Pizza', 'Pasta', 'Cookies', 'Eggs', 'Rice', 'Oven', 'Screen time'];
   return header('timers', 'Timers') + `<div class="ab">${cards}
+<div class="seg">${btn('timerTab', 'Kitchen', 'on', { v: 'kitchen' })}${btn('timerTab', 'Tea', '', { v: 'tea' })}</div>
 <p class="h3" style="margin-top:4px">Start a timer${run.length ? '' : ''}</p>
 <div class="name">${names.map((n) => btn('timerName', esc(n), n === nm ? 'on' : '', { v: n })).join('')}</div>
 <div class="pre">${(run.length > 1 ? [1, 3, 5, 10, 15, 20, 30, 60] : [1, 3, 5, 8, 10, 12, 15, 20, 25, 30, 45, 60]).map((m) => btn('startTimer', `${m}<small>min</small>`, '', { m })).join('')}</div>
@@ -503,10 +524,13 @@ ${btn('saveChore', gl('check', 32, '#fff', 3) + 'Save chore', 'big').replace('cl
 SHEETS.todo = () => {
   const s = ui.sheet; const tk = todayKey();
   const when = [['', 'Someday'], [tk, 'Today'], [key(addDays(new Date(), 1)), 'Tomorrow'], [key(addDays(new Date(), 3)), 'In 3 days'], [key(addDays(new Date(), 7)), 'Next week']];
-  return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>New to-do: ${esc(s.title)}</h3>${btn('closeSheet', 'Cancel', 'pill')}</div>
+  if (s.due && !when.some(([v]) => v === s.due)) { const d = fromKey(s.due); when.push([s.due, `${DAYS[d.getDay()]} ${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`]); }
+  return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>${s.id ? 'Change to-do' : 'New to-do'}</h3>${btn('closeSheet', 'Cancel', 'pill')}</div>
+${btn('todoTitle', `${esc(s.title)} <span class="sm" style="margin-left:auto">Change</span>`, 'field')}
 <p class="eyebrow">Who</p><div class="chips">${btn('sheetSet', 'Anyone', 'pill' + (!s.who ? ' on' : ''), { f: 'who', v: '' })}${S.people.map((p) => btn('sheetSet', esc(p.name), 'pill' + (s.who === p.id ? ' on' : ''), { f: 'who', v: p.id })).join('')}</div>
 <p class="eyebrow">When</p><div class="chips">${when.map(([v, l]) => btn('sheetSet', l, 'pill' + ((s.due || '') === v ? ' on' : ''), { f: 'due', v })).join('')}</div>
-${btn('saveTodo', gl('check', 32, '#fff', 3) + 'Save to-do', 'big')}</div>`;
+<div class="chips">${btn('todoLater', gl('right', 22, 'currentColor', 3) + 'A week later', 'pill')}</div>
+${btn('saveTodo', gl('check', 32, '#fff', 3) + (s.id ? 'Save changes' : 'Save to-do'), 'big')}</div>`;
 };
 SHEETS.note = () => {
   const s = ui.sheet;
@@ -713,7 +737,12 @@ const A = {
   /* to-dos */
   todoFilter: (d) => { ui.todoFilter = d.id; render(); },
   addTodo: () => openText({ title: 'New to-do', placeholder: 'Call the dentist…', go: 'Next', onDone: (title) => { ui.sheet = { type: 'todo', title, who: ui.who === 'family' ? '' : ui.who, due: todayKey() }; renderLayer(); } }),
-  saveTodo: async () => { const s = ui.sheet; ui.sheet = null; const r = await create('todos', { title: s.title, who: s.who || null, due: s.due || null, done: false }); toast('To-do added', () => remove('todos', r.id)); },
+  editTodo: (d) => { const t = S.todos.find((x) => x.id === d.id); ui.sheet = { type: 'todo', id: t.id, title: t.title, who: t.who || '', due: t.due || '' }; renderLayer(); },
+  todoTitle: () => { const t = ui.sheet; openText({ title: 'To-do', value: t.title, go: 'Next', onDone: (v) => { ui.sheet = { ...t, title: v }; renderLayer(); } }); },
+  todoLater: () => { const s = ui.sheet; s.due = key(addDays(s.due ? fromKey(s.due) : new Date(), 7)); renderLayer(); },
+  saveTodo: async () => { const s = ui.sheet; ui.sheet = null;
+    if (s.id) { const old = S.todos.find((x) => x.id === s.id); const prev = { title: old.title, who: old.who || null, due: old.due || null }; await patch('todos', s.id, { title: s.title, who: s.who || null, due: s.due || null }); return toast('To-do changed', () => patch('todos', s.id, prev)); }
+    const r = await create('todos', { title: s.title, who: s.who || null, due: s.due || null, done: false }); toast('To-do added', () => remove('todos', r.id)); },
   tickTodo: async (d) => { const t = S.todos.find((x) => x.id === d.id); await patch('todos', t.id, { done: !t.done, doneDate: t.done ? null : todayKey() }); if (!t.done) toast(`Done: ${t.title}`, () => patch('todos', t.id, { done: false, doneDate: null })); },
   delTodo: async (d) => { const t = S.todos.find((x) => x.id === d.id); await remove('todos', d.id); toast(`Deleted ${t.title}`, () => patch('todos', d.id, { deleted: false })); },
 
@@ -769,6 +798,8 @@ const A = {
 
   /* timers */
   timerName: (d) => { ui.timerName = d.v; render(); },
+  timerTab: (d) => { ui.timerTab = d.v; render(); },
+  startTea: async (d) => { const ms = Number(d.s) * 1000; const name = `${d.n} tea`; await create('timers', { name, endsAt: Date.now() + ms, total: ms, pausedLeft: null, dismissed: false }); toast(`${name}: ${fmtSec(Number(d.s))} min started`); },
   startTimer: async (d) => { const ms = Number(d.m) * 60e3; const name = ui.timerName || 'Timer'; await create('timers', { name, endsAt: Date.now() + ms, total: ms, pausedLeft: null, dismissed: false }); ui.timerName = 'Timer'; toast(`${name}: ${d.m} min started`); },
   pauseTimer: (d) => { const t = S.timers.find((x) => x.id === d.id); if (t.pausedLeft != null) patch('timers', t.id, { endsAt: Date.now() + t.pausedLeft, pausedLeft: null }); else patch('timers', t.id, { pausedLeft: Math.max(0, t.endsAt - Date.now()) }); },
   stopTimer: (d) => patch('timers', d.id, { dismissed: true }),
