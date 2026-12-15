@@ -14,3 +14,9 @@ coverage/
 backups/
 .DS_Store
 Thumbs.db
+
+# Family Hub OS data and photos never go in the repo
+.data/
+data/
+photos/
+hub.json

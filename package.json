@@ -1,10 +1,14 @@
 {
   "name": "family-hub",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Family Hub OS for the Salois Family Hub",
   "packageManager": "pnpm@10",
   "engines": {
     "node": ">=22"
+  },
+  "scripts": {
+    "start": "node apps/server/src/server.js",
+    "dev": "DATA_DIR=./.data node apps/server/src/server.js"
   }
 }
