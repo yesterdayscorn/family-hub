@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fridge Hub Project Wizard</title>
+<meta name="claude:search" content="A day-by-day click-through project wizard for building a fridge-mounted family planner with a Raspberry Pi and a touchscreen. Each day shows small weekday steps or bigger weekend build sessions, with checkboxes, rest days and a button that delays a step and shifts the whole schedule. Like a guided build calendar or project timeline.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf8ff,#141019);--ink:light-dark(#1d1a26,#f1edf8);--mut:light-dark(#5d5870,#b5aec6);--card:light-dark(#fff,#201a2b);--line:light-dark(#e6ddf4,#372c4a);--soft:light-dark(#f3eefb,#1a1522);--j:#14b8a6;--a:#9333ea;--h:#a78bfa;--m:#f472b6;--acc:light-dark(#7e22ce,#d8b4fe)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--acc)}
+.wrap{max-width:1000px;margin:0 auto;padding:0 max(16px,4vw)}
+.stripe{display:grid;grid-template-columns:repeat(4,1fr);height:10px}.stripe i:nth-child(1){background:var(--j)}.stripe i:nth-child(2){background:var(--a)}.stripe i:nth-child(3){background:var(--h)}.stripe i:nth-child(4){background:var(--m)}
+header{background:#3b1466;color:#fff;padding-bottom:22px}
+h1{font:700 clamp(32px,5vw,46px)/1.05 "Cabin Sketch",cursive;margin:24px 0 8px}
+.sub{color:#e4d6ff;margin:0 0 14px}
+.meta{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.meta div{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+.meta b{display:block;font:700 24px/1.1 "Cabin Sketch",cursive}.meta span{font-size:13px;color:#e4d6ff}
+.meta label{font-size:13px;color:#e4d6ff;display:grid;gap:4px}
+.meta input{font:700 16px Nunito,sans-serif;border:0;border-radius:8px;padding:8px;min-height:40px;background:#fff;color:#1d1a26;width:100%}
+@media(max-width:700px){.meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.2);margin-top:14px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--j),var(--a),var(--h),var(--m))}
+.strip{display:flex;gap:6px;overflow-x:auto;padding:14px 2px 10px;scroll-snap-type:x proximity}
+.strip button{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:58px;border-radius:12px;padding:6px 4px;text-align:center;background:var(--card);border:2px solid var(--line);scroll-snap-align:center}
+.strip button small{display:block;font-size:11px;color:var(--mut);font-weight:800}
+.strip button b{display:block;font-size:18px}
+.strip button i{display:block;height:6px;border-radius:3px;margin:4px 6px 0;background:var(--line)}
+.strip button.light i{background:var(--h)}.strip button.heavy i{background:var(--a)}.strip button.rest i{background:transparent;border:1px dashed var(--mut)}
+.strip button.alldone i{background:var(--j)}
+.strip button.today{border-color:var(--m)}.strip button[aria-current=true]{border-color:var(--a);box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 30%,transparent)}
+.strip button:focus-visible{outline:3px solid var(--j);outline-offset:2px}
+.nav{display:flex;gap:8px;align-items:center;margin:6px 0 14px;flex-wrap:wrap}
+.btn{font:800 15px Nunito,sans-serif;border:0;border-radius:10px;padding:10px 16px;min-height:44px;cursor:pointer;background:var(--a);color:#fff}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.btn.warn{background:transparent;color:#c2410c;border:2px solid #fdba74}
+.btn:focus-visible{outline:3px solid var(--j);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:default}
+.day{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.dh{padding:16px 20px;color:#fff;background:var(--dc,#7e22ce)}
+.dh h2{font:700 clamp(26px,4vw,34px)/1.1 "Cabin Sketch",cursive;margin:0}
+.dh p{margin:4px 0 0;opacity:.92}
+.tasks{list-style:none;margin:0;padding:6px 0}
+.tasks li{display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 10px;padding:14px 20px 14px 12px;border-top:1px solid var(--line)}
+.tasks li:first-child{border-top:0}
+.box{all:unset;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:10px}
+.box::before{content:"";width:24px;height:24px;border:2.5px solid var(--mut);border-radius:7px}
+.box[aria-pressed=true]::before{background:var(--j);border-color:var(--j);box-shadow:inset 0 0 0 3px var(--card)}
+.box:focus-visible{outline:3px solid var(--j)}
+.tasks h3{margin:8px 0 2px;font-size:18px;line-height:1.3}
+.tasks li.done h3{text-decoration:line-through;opacity:.6}
+.tasks .tg{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+.tg span{font-size:12px;font-weight:800;border-radius:999px;padding:2px 10px;background:var(--soft);color:var(--mut)}
+.tg .c{background:color-mix(in srgb,var(--a) 15%,transparent);color:var(--acc)}
+.tg .dl{background:color-mix(in srgb,#f97316 18%,transparent);color:#c2410c}
+.tasks p{margin:0 0 8px;color:var(--mut)}
+.tasks ul{margin:0 0 8px;padding-left:20px}.tasks li li{display:list-item;padding:2px 0;border:0}
+.tasks .act{grid-column:2}
+.empty{padding:28px 20px;text-align:center;color:var(--mut)}
+.empty b{display:block;font:700 26px "Cabin Sketch",cursive;color:var(--ink)}
+.foot{color:var(--mut);font-size:14px;margin:18px 0 40px}
+.msg{min-height:22px;font-size:14px;color:var(--mut);margin-top:8px}
+details{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px}
+summary{cursor:pointer;font-weight:800;min-height:32px;display:flex;align-items:center}
+</style></head><body>
+<header style="position:relative"><span style="position:absolute;top:16px;right:max(16px,4vw);background:#c3aee8;color:#2e1065;font:800 13px Nunito,sans-serif;border-radius:999px;padding:4px 12px;z-index:2">Wizard v1.8 · Dec 13, 2026</span><div class="stripe"><i></i><i></i><i></i><i></i></div><div class="wrap">
+<h1>Fridge Hub Project Wizard</h1>
+<p class="sub">One day at a time. Weekdays stay small, Wednesdays are off, and weekends are build days. Delay a step and the whole schedule moves with it.</p>
+<div class="meta">
+<label>Project start<input type="date" id="start"></label>
+<label>Other parts arrive<input type="date" id="parts"></label>
+<div><b id="pct">0%</b><span id="cnt">0 of 0 steps done</span></div>
+<div><b id="fin">—</b><span>projected finish</span></div>
+</div>
+<div class="bar"><i id="pbar" style="width:0%"></i></div>
+</div></header>
+<main class="wrap">
+<div class="strip" id="strip" aria-label="Project days"></div>
+<div class="nav"><button class="btn ghost" id="prev" type="button">‹ Previous day</button><button class="btn ghost" id="today" type="button">Today</button><button class="btn" id="next" type="button">Next day ›</button></div>
+<div class="day" id="day" aria-live="polite"></div>
+<div class="msg" id="msg">Loading saved progress…</div>
+<details><summary>How the schedule works</summary>
+<ul>
+<li>Every day has a size limit: Monday, Thursday and Friday hold about 30–45 minutes, Tuesday about 15 minutes, Wednesday nothing, and Saturday and Sunday a few hours each.</li>
+<li>Steps stay in order. A step that doesn't fit a day moves to the next day with room.</li>
+<li>Steps that need the screen wait until Tuesday, Dec 15. Steps that need the other parts wait for the date at the top, which you can change.</li>
+<li><b>Delay this step</b> pushes that step to at least the next day, and everything after it moves too.</li>
+<li>Steps marked <i>Claude</i> are things you ask me to do in the project. I work on them in the background.</li>
+<li>Progress and delays are saved for everyone who opens this page.</li>
+</ul>
+<button class="btn warn" id="reset" type="button">Clear all delays</button> <span class="msg" id="rmsg"></span>
+</details>
+<p class="foot">Goes with the <a href="https://claude.ai/artifact/A8Jm4bdPFjJ2bmgjHJw9fM">Fridge Family Hub master plan</a>.</p>
+</main>
+<script>{
+const T=[
+{id:'jointtest',s:1,t:'Check the joint test print',d:'The two joint test pieces (bottom of the frame and top of the chin, black PETG) printed overnight. Slide the chin piece into the frame piece: the side lips should go into the wall pockets and the tabs should land on the cross wall, with light hand pressure. Look at the front seam: is it one flush line? Note anything tight, loose or rough, and send Claude a photo of the front and the back.',u:'https://claude.ai/artifact/14FBdHpcooVe9HHmEdwcoY#print',ut:'Open the assembly guide'},
+{id:'measurejoint',s:1,t:'Measure the screen sockets and Pi standoffs',d:'For the v0.7 chin joint (cable lane). With the screen face down: measure how far the TOUCH, POWER and DISPLAY sockets are from the left edge of the screen. Measure the height of the standoffs under the Pi. Then tell Claude whether the Pi stays on standoffs on the back of the screen. Send the numbers to Claude, and hold off on printing the back covers until v0.7 is ready.'},
+{id:'order',s:1,t:'Order the remaining parts',d:'The screen and the lavender PETG are on their way. Order everything else for the all-in-one housing so it arrives together.',l:['15 cm flat HDMI cable, full-size both ends (30 cm if you stay landscape), and a two-pack of short USB cables with 90° angled USB-A plugs (touch, and one to cut for the scanner)','5.1 V 2.5 A micro-USB Pi supply, plus a 5 V 2 A USB charger and 2 m micro-USB cord for the screen','64–128 GB low-profile USB flash drive, a small backup stick, and a 64–128 GB microSD card for photos','7 × 20×3 mm magnets and epoxy','5 M3 heat-set inserts, 2 × M3×12 and 3 × M3×8 screws, and 4 × M2.5×6 self-tapping screws for the Pi','The threaded GM861 scanner (get the seller\'s wire-colour pin chart)']},
+{id:'askmodel',s:1,c:1,t:'Housing models v0.1 (done)',d:'Done Dec 13: landscape and portrait v0.1 models, with portrait as the default. See the 3D viewers linked in the plan.'},
+{id:'uireview',s:1,c:1,t:'Review the five interface concepts',d:'Software is in the concept phase: no Family Hub OS release yet. Open the Interface Concepts Wizard and go through all five: A Bloom, B Poster (Bauhaus), C Planner (paper), D Pixel (retro game) and E Glass night. Switch the active person, open a few apps, and watch the screensaver. Let the kids try it too.',u:'https://claude.ai/artifact/Tx8hboGJ4TnMnaRyFp4pCE',ut:'Open the Interface Concepts Wizard'},
+{id:'uipick',s:1,c:1,t:'Pick the interface direction',d:'Use the Pick page at the end of the Interface Concepts Wizard: choose a home layout, an app icon style, a screensaver and an evening look, then copy your picks to Claude. This decision becomes the design for Family Hub OS 0.1.',u:'https://claude.ai/artifact/Tx8hboGJ4TnMnaRyFp4pCE',ut:'Open the Pick page'},
+{id:'unbox',s:1,n:'screen',t:'Unbox the screen and check it lights up',d:'Plug it into any computer or the Pi with the short cables it came with. Just confirm it shows a picture and responds to a tap. Nothing more tonight.'},
+{id:'measure',s:2,n:'screen',t:'Measure the screen and feel the side panel',d:'With calipers, check 239.4 × 157.4 × 12.3 mm and the spacing of the four Pi posts on the back. Then hold your hand flat on the fridge\'s right side panel for 10 seconds. Send the numbers, and whether it feels cool, mildly warm or hot, to Claude.'},
+{id:'orient',s:1,n:'screen',t:'Final call: portrait or landscape',d:'Portrait is the default. Cut two pieces of cardboard, 168 × 296 mm (portrait) and 250 × 209 mm (landscape), and tape each where the calendars hung. Hold the real screen both ways and look from across the kitchen. Tell Claude your final pick before the test corner prints. Compare both in the plan\'s Landscape or portrait section.'},
+{id:'flash',s:2,n:'parts',t:'Flash Raspberry Pi OS onto the boot drive',d:'In Raspberry Pi Imager, choose Raspberry Pi 3 and Raspberry Pi OS Lite (64-bit). Set hostname familyhub, your Wi-Fi, time zone and SSH. Write it to the boot flash drive.'},
+{id:'boot',s:2,n:'parts',t:'First boot, with the Pi on the screen',d:'Lay the Pi 3 B+ behind the screen on the bench, connect the short HDMI and touch cables, and boot from the flash drive with the photo card in its slot. Run updates and confirm the picture and taps work.'},
+{id:'ts',s:2,t:'Put the Pi on Tailscale',d:'Install Tailscale on the Pi and sign in with your account. In the admin console, name it familyhub, turn off key expiry, and turn on MagicDNS and HTTPS. Check that your PC reaches it by name.'},
+{id:'wifi',s:1,t:'Check Wi-Fi at the fridge',d:'Hold the screen and Pi where the calendars were and check the Wi-Fi signal. It should be strong out in the kitchen.'},
+{id:'swatch',s:1,n:'parts',t:'Print a lavender swatch and compare it to the jacket',d:'When the SUNLU Lavender Purple PETG arrives, print a small 30 mm test tile (about 15 minutes). Hold it against the lavender jacket under the kitchen light before printing the frame. If it\'s a close match, go ahead. If not, tell Claude and we\'ll pick another spool from the plan.'},
+{id:'testprint',s:1,t:'Print and check the frame test corner',d:'Print the small corner test piece from Claude\'s model and check the screen seats snugly without forcing. Tell Claude any adjustments.'},
+{id:'askhub',s:1,c:1,t:'Ask Claude to start Family Hub OS 0.1',d:'Say "start Family Hub OS 0.1" in the project. I create the GitHub repository and build the first real version in the interface direction you picked, with apps and the fridge screen, running on your PC first, then on the Pi.'},
+{id:'printplate',s:1,t:'Start printing the upper frame',d:'Portrait: the 168 × 250 mm upper frame. Lavender PETG, 0.2 mm layers, 3 walls, 15% gyroid, face-down with no supports, no skirt or brim (it just fits the 256 mm bed). About 8 hours, so start it in the evening and let it run. (Landscape instead: the one-piece front frame.)'},
+{id:'printchin',s:1,t:'Print the chin',d:'The chin with the scanner hole, raised FRIDGE HUB, side lips and tabs. Print it face up as loaded, with tree supports (build plate only). For black letters, add a filament change at the first layer of the lettering. Then slide it into the upper frame.'},
+{id:'printblank',s:1,t:'Print the scanner blank',d:'A small lavender plug for the chin\'s 25 mm hole, used until the scanner arrives by Jan 4. About 20 minutes. Check it snaps in flush and pops out from behind.'},
+{id:'printpod',s:1,t:'Print the back covers',d:'Portrait: the main cover and the small chin cover, outside face down, same settings. About 5 hours together, so start in the evening and let it run overnight.'},
+{id:'magnets',s:3,g:1,t:'Set the inserts and glue in the magnets',d:'Press the 5 M3 inserts into the frame bosses with a soldering iron at about 220 °C. Glue the 7 magnets into the covers (6 main, 1 chin), all with the same pole facing out, and add grip pads over them. Let them cure overnight.'},
+{id:'assemble',s:3,t:'Assemble and start the 24-hour closed-box test',d:'Join the chin to the upper frame with its two M3 screws. Seat the screen in the frame, screw the Pi onto the main cover\'s standoffs, connect HDMI, touch, the drives and the scanner if it has arrived (see Cable routing). Close the covers, plug in both power cords and leave it running on the counter.'},
+{id:'temp',s:1,g:1,t:'Check the closed-box test',d:'After a day, check the Pi is under 70 °C with the shell closed and there are no low-voltage warnings. Tell Claude the results.'},
+{id:'install',s:4,t:'Install the hub on the Pi',d:'Follow Claude\'s install guide: copy the hub to the Pi, set it to start at boot, and import your data. Then check the fridge screen and a phone.'},
+{id:'hubtest',s:2,t:'Try everything with taps only',d:'On the fridge screen, tick chores, add a shopping item, open each Day View and return to Today. Jot down anything awkward for Claude.'},
+{id:'family',s:3,t:'Bring the family onto Tailscale',d:'Invite Abby (and any kids getting phone access) as users. Install Tailscale on their phones, set the access rules to hub only, and add the hub to each home screen.'},
+{id:'pins',s:2,t:'Everyone sets a PIN and adds a test item',d:'Each person picks their name and PIN, then adds one shopping item from their phone. Check it shows on the fridge in their colour.'},
+{id:'mount',s:3,t:'Mount it on the fridge',d:'Put the housing on the right side panel where the calendars were, and give it a firm tug to test the grip. Run the two power cords loosely around the rear corner to the outlet with temporary clips. Set the night schedule and brightness.'},
+{id:'settle1',s:1,g:2,t:'Live with it: note tweaks',d:'Use it for a few days. Note the screen height, glare, and anything on the fridge screen you\'d change.'},
+{id:'settle2',s:1,g:3,c:1,t:'Send Claude your tweak list',d:'Share what you noticed. I adjust the fridge screen and the hub.'},
+{id:'scanwire',s:2,n:'scan',t:'Solder the scanner wires',d:'The scanner is here. Follow the plan\'s Scanner wiring (USB) section: set USB serial and sensing mode with the manual\'s setup codes, cut the white plug, solder VCC, GND, D+ and D− to the red, black, green and white wires of the cut angled USB cable, heat-shrink each joint, and cap the unused wires. Use the seller\'s wire chart.'},
+{id:'scaninstall',s:2,c:1,t:'Install the scanner and turn it on',d:'Lift the Fridge Hub off, open the shell, pop out the blank, fit the scanner with its nut, and plug its angled USB plug into the Pi\'s inner USB stack, bottom port. Tell Claude, and I switch on scan-to-shopping in Family Hub OS.'},
+{id:'route',s:2,t:'Measure the cord path',d:'With everything settled, measure the cord path: along the side panel, around the 90° rear corner and down to the outlet. Photos help. Send them to Claude.'},
+{id:'askrace',s:1,c:1,t:'Ask Claude to design the cord cover',d:'I design slim snap-together sections, a rounded corner piece, end caps and magnet pockets from your measurements.'},
+{id:'printrace',s:1,t:'Start printing the cord cover straights',d:'Print them in the lavender PETG. Plate several sections at once and let them run.'},
+{id:'printrace2',s:1,t:'Start printing the corner piece and end caps',d:'Same colour and settings. Check the first sections fit together before printing the rest.'},
+{id:'fitrace',s:3,g:1,t:'Fit the cord cover',d:'Glue in the small magnets, lay the two cords in, clip the lids on and set it along the path. Check the fridge can still move.'},
+{id:'backup',s:2,t:'Turn on backups and test a restore',d:'Set up the nightly backup to the second flash drive and the weekly copy to your PC (Claude\'s guide). Restore one backup on purpose to prove it works.'},
+{id:'done',s:1,t:'Celebrate, and set a reminder',d:'The hub is done. Set a reminder for one month from now to retire the Claude-hosted hub if all is well.'}];
+const CAP=[6,2,1,0,2,2,6];
+const SZ={1:'about 15 min',2:'about 30–45 min',3:'about 1–2 h',4:'about 2–3 h'};
+const SCREEN='2026-12-15';const SCAN='2027-01-04';
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const add=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ymd(d)};
+const ok=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
+const fmt=(s,o)=>parse(s).toLocaleDateString(undefined,o||{weekday:'long',month:'long',day:'numeric'});
+const today=()=>ymd(new Date());
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cfg={start:'2026-12-14',parts:'2026-12-17'},done={},delay={},DB=null,view=null,sched=[],days=[];
+try{view=localStorage.getItem('fhw-view')}catch(e){}
+function schedule(){
+  const used={},out=[];let cur=cfg.start,prev=null;
+  for(const t of T){
+    let d=cur;
+    if(t.n==='screen'&&d<SCREEN)d=SCREEN;
+    if(t.n==='parts'&&d<cfg.parts)d=cfg.parts;
+    if(t.n==='scan'&&d<SCAN)d=SCAN;
+    if(t.g&&prev)d=d>add(prev,t.g)?d:add(prev,t.g);if(ok(delay[t.id])&&d<delay[t.id])d=delay[t.id];
+    for(let g=0;g<400;g++){if(CAP[parse(d).getDay()]-(used[d]||0)>=t.s)break;d=add(d,1)}
+    used[d]=(used[d]||0)+t.s;out.push({...t,day:d});cur=d;prev=d}
+  sched=out;
+  const last=out[out.length-1].day;days=[];
+  for(let d=cfg.start;d<=last;d=add(d,1))days.push(d);
+}
+function kind(d){const cap=CAP[parse(d).getDay()];if(cap===0)return 'rest';return cap>=6?'heavy':'light'}
+function render(){
+  schedule();
+  if(!view||!days.includes(view)){const t=today();view=days.includes(t)?t:(t<days[0]?days[0]:days[days.length-1])}
+  try{localStorage.setItem('fhw-view',view)}catch(e){}
+  const n=T.filter(t=>done[t.id]).length;
+  document.getElementById('pct').textContent=Math.round(n/T.length*100)+'%';
+  document.getElementById('cnt').textContent=n+' of '+T.length+' steps done';
+  document.getElementById('pbar').style.width=(n/T.length*100)+'%';
+  document.getElementById('fin').textContent=fmt(days[days.length-1],{month:'short',day:'numeric'});
+  const td=today();
+  document.getElementById('strip').innerHTML=days.map(d=>{const ts=sched.filter(t=>t.day===d);const k=ts.length&&ts.every(t=>done[t.id])?'alldone':(ts.length?kind(d):'rest');
+    return `<button type="button" data-d="${d}" class="${k}${d===td?' today':''}" aria-current="${d===view}" aria-label="${esc(fmt(d))}${ts.length?', '+ts.length+' steps':', no steps'}"><small>${esc(fmt(d,{weekday:'short'}))}</small><b>${parse(d).getDate()}</b><small>${esc(fmt(d,{month:'short'}))}</small><i></i></button>`}).join('');
+  const cur=document.querySelector('.strip [aria-current=true]');if(cur)cur.scrollIntoView({block:'nearest',inline:'center'});
+  const ts=sched.filter(t=>t.day===view),i=days.indexOf(view),k=kind(view),wd=parse(view).getDay();
+  const col={heavy:'#7e22ce',light:'#0f766e',rest:'#64748b'}[k];
+  const label=k==='rest'?'Rest day: no project work':(ts.length?(k==='heavy'?'Weekend build day':(wd===2?'Very light day':'Light day')):'Nothing scheduled');
+  const load=ts.reduce((a,t)=>a+t.s,0);
+  let body;
+  if(!ts.length)body=`<div class="empty"><b>${k==='rest'?'Day off':'Free day'}</b>${k==='rest'?'Wednesdays are off. Enjoy it.':'Nothing on the plan today. You\'re either waiting on something or ahead.'}</div>`;
+  else body='<ul class="tasks">'+ts.map(t=>`<li class="${done[t.id]?'done':''}"><button type="button" class="box" data-done="${t.id}" aria-pressed="${!!done[t.id]}" aria-label="Done: ${esc(t.t)}"></button><div><h3>${esc(t.t)}</h3><div class="tg"><span>${SZ[t.s]}</span>${t.c?'<span class="c">Claude</span>':''}${ok(delay[t.id])?'<span class="dl">Delayed</span>':''}${t.n==='screen'?'<span>Needs the screen</span>':''}${t.n==='parts'?'<span>Needs the parts</span>':''}${t.n==='scan'?'<span>Needs the scanner</span>':''}</div><p>${esc(t.d)}</p>${t.u?`<p><a href="${t.u}" target="_blank" rel="noopener">${esc(t.ut)}</a></p>`:''}${t.l?'<ul>'+t.l.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>':''}${done[t.id]?'':`<button type="button" class="btn warn" data-delay="${t.id}">Delay this step 1 day</button>`}</div></li>`).join('')+'</ul>';
+  document.getElementById('day').innerHTML=`<div class="dh" style="--dc:${col}"><h2>${esc(fmt(view))}</h2><p>Day ${i+1} of ${days.length} · ${label}${ts.length?' · '+(load<=1?'about 15 min':load<=2?'under an hour':'a few hours'):''}</p></div>${body}`;
+  document.getElementById('prev').disabled=i<=0;document.getElementById('next').disabled=i>=days.length-1;
+  document.getElementById('start').value=cfg.start;document.getElementById('parts').value=cfg.parts;
+}
+function say(t){document.getElementById('msg').textContent=t}
+async function save(path,data){if(!DB){try{localStorage.setItem('fhw-local',JSON.stringify({cfg,done,delay}))}catch(e){}return}try{if(data===null)await DB.doc(path).delete();else await DB.doc(path).set(data)}catch(e){say('Couldn\'t save that change. Check your connection and try again.')}}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-d]');if(b){view=b.dataset.d;render();return}
+  const dn=e.target.closest('[data-done]');if(dn){const id=dn.dataset.done;done[id]=!done[id];render();save('done/'+id,done[id]?{id,at:new Date().toISOString()}:null);return}
+  const dl=e.target.closest('[data-delay]');if(dl){const id=dl.dataset.delay,t=sched.find(x=>x.id===id);if(!t)return;const nd=add(t.day,1);delay[id]=nd;render();const nt=sched.find(x=>x.id===id);say('Moved "'+t.t+'" to '+fmt(nt.day)+'. Everything after it moved too.');save('delay/'+id,{id,until:nd});return}
+});
+document.getElementById('prev').onclick=()=>{const i=days.indexOf(view);if(i>0){view=days[i-1];render()}};
+document.getElementById('next').onclick=()=>{const i=days.indexOf(view);if(i<days.length-1){view=days[i+1];render()}};
+document.getElementById('today').onclick=()=>{view=null;render()};
+document.addEventListener('keydown',e=>{if(e.target.closest('input'))return;if(e.key==='ArrowLeft')document.getElementById('prev').click();if(e.key==='ArrowRight')document.getElementById('next').click()});
+for(const k of ['start','parts'])document.getElementById(k).addEventListener('change',e=>{if(!ok(e.target.value))return;cfg[k]=e.target.value;render();save('cfg/main',{...cfg})});
+let armed=false;document.getElementById('reset').onclick=()=>{const m=document.getElementById('rmsg');if(!armed){armed=true;m.textContent='Tap again to clear every delay.';setTimeout(()=>{armed=false;m.textContent=''},5000);return}armed=false;m.textContent='Delays cleared.';const ids=Object.keys(delay);delay={};render();ids.forEach(id=>save('delay/'+id,null))};
+try{const l=JSON.parse(localStorage.getItem('fhw-local')||'null');if(l){Object.assign(cfg,l.cfg||{});done=l.done||{};delay=l.delay||{}}}catch(e){}
+render();
+const lt=setTimeout(()=>say('Showing this device only. Sign in to Claude to share progress with the family.'),10000);
+(async()=>{try{const c=window.claude;if(!c){clearTimeout(lt);say('Showing this device only.');return}const db=await c.use('db');if(!db){clearTimeout(lt);say('Showing this device only. Sign in to Claude to share progress with the family.');return}DB=db;
+  const live=()=>{clearTimeout(lt);say('Progress is saved for everyone who opens this page.')};
+  db.collection('cfg').onSnapshot(q=>{q.docs.forEach(d=>{const x=d.data();if(x&&ok(x.start))cfg.start=x.start;if(x&&ok(x.parts))cfg.parts=x.parts});live();render()},()=>say('Couldn\'t load saved progress. Reload to try again.'));
+  db.collection('done').onSnapshot(q=>{done={};q.docs.forEach(d=>{const x=d.data();if(x&&x.id)done[x.id]=true});live();render()},()=>{});
+  db.collection('delay').onSnapshot(q=>{delay={};q.docs.forEach(d=>{const x=d.data();if(x&&x.id&&ok(x.until))delay[x.id]=x.until});live();render()},()=>{});
+}catch(e){clearTimeout(lt);say('Showing this device only.')}})();
+}</script>
+</body></html>

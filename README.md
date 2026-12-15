@@ -11,9 +11,13 @@
 | `apps/server` | Fastify API server (TypeScript, Node 22, SQLite) |
 | `apps/web` | Touch kiosk and phone UI (Svelte 5 + Vite) |
 | `packages/shared` | Types and Zod schemas shared by server and web |
-| `hardware/` | Enclosure CAD sources, STL/3MF exports, wiring notes |
+| `hardware/` | Enclosure CAD source, printable STL/3MF files, wiring diagrams |
 | `pi/` | Raspberry Pi setup: kiosk (cage + Chromium), systemd units, backups |
-| `docs/` | Plans, decisions, and guides |
+| `docs/` | Guides (build plan, Project Wizard, Assembly Guide), images, design references |
+
+## Guides
+
+Offline copies of the build plan, Project Wizard, Assembly Guide and Interface Concepts Wizard are in [`docs/guides/`](docs/guides/).
 
 ## Planned stack
 
