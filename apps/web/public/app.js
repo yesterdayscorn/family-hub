@@ -51,6 +51,7 @@ function eventsOn(k, filter) {
   const d = fromKey(k);
   return S.events.filter((e) => {
     if (filter && filter.length && !(e.who || []).some((w) => filter.includes(w)) && (e.who || []).length) return false;
+    if ((e.skip || []).includes(k)) return false;
     if (e.date === k) return true;
     if (!e.repeat || e.repeat === 'none' || k < e.date) return false;
     const s = fromKey(e.date);
@@ -272,7 +273,7 @@ V.shopping = () => {
   const got = S.shopping.filter((s) => s.got).sort((a, b) => b.updated.localeCompare(a.updated));
   const list = tab === 'need' ? need : got;
   const { items, pager } = paged(list, 8, 'shop' + tab);
-  const rows = items.map((s) => `<div style="display:flex;gap:10px;align-items:center">${btn('tickShop', `<span class="box${s.got ? ' y' : ''}">${s.got ? gl('check', 26, person(s.by).ink, 3.4) : ''}</span><b>${esc(s.title)}</b>${s.qty && s.qty !== '1' ? `<span class="qty">${esc(s.qty)}</span>` : ''}<span class="by">${esc(person(s.by).name)}</span>`, 'li' + (s.got ? ' done' : ''), { id: s.id }).replace('class="li', `style="--pc:${pc(s.by)}" class="li`)}${ui.edit ? xBtn('delShop', { id: s.id }) : ''}</div>`).join('');
+  const rows = items.map((s) => `<div class="lrow">${btn('tickShop', `<span class="box${s.got ? ' y' : ''}">${s.got ? gl('check', 26, person(s.by).ink, 3.4) : ''}</span><b>${esc(s.title)}</b>${s.qty && s.qty !== '1' ? `<span class="qty">${esc(s.qty)}</span>` : ''}<span class="by">${esc(person(s.by).name)}</span>`, 'li' + (s.got ? ' done' : ''), { id: s.id }).replace('class="li', `style="--pc:${pc(s.by)}" class="li`)}${ui.edit ? xBtn('delShop', { id: s.id }) : ''}</div>`).join('');
   return header('shopping', 'Shopping', editBtn()) + `<div class="ab">
 <div class="seg">${btn('shopTab', `To get · ${need.length}`, tab === 'need' ? 'on' : '', { v: 'need' })}${btn('shopTab', `Got it · ${got.length}`, tab === 'got' ? 'on' : '', { v: 'got' })}</div>
 ${rows || `<div class="empty">${gl('shopping', 80, 'var(--u)', 1.6)}${tab === 'need' ? 'The list is empty.' : 'Nothing ticked yet.'}</div>`}
@@ -294,7 +295,7 @@ V.todos = () => {
     const g = grp(t); if (g !== last) { rows += `<p class="eyebrow" style="margin-top:4px">${g}</p>`; last = g; }
     const late = t.due && t.due < tk && !t.done;
     const dueTag = t.due ? `<span class="tag${late ? ' warn' : ''}">${t.due === tk ? 'Today' : late ? 'Late' : DAYS[fromKey(t.due).getDay()] + ' ' + fromKey(t.due).getDate()}</span>` : '';
-    rows += `<div style="display:flex;gap:10px;align-items:center">${btn('tickTodo', `<span class="box${t.done ? ' y' : ''}">${t.done ? gl('check', 26, '#fff', 3.4) : ''}</span><b>${esc(t.title)}</b>${dueTag}<span class="by">${t.who ? esc(person(t.who).name) : 'Anyone'}</span>`, 'li' + (t.done ? ' done' : ''), { id: t.id }).replace('class="li', `style="--pc:${t.who ? pc(t.who) : '#9333ea'}" class="li`)}${ui.edit ? xBtn('delTodo', { id: t.id }) : ''}</div>`;
+    rows += `<div class="lrow">${btn('tickTodo', `<span class="box${t.done ? ' y' : ''}">${t.done ? gl('check', 26, '#fff', 3.4) : ''}</span><b>${esc(t.title)}</b>${dueTag}<span class="by">${t.who ? esc(person(t.who).name) : 'Anyone'}</span>`, 'li' + (t.done ? ' done' : ''), { id: t.id }).replace('class="li', `style="--pc:${t.who ? pc(t.who) : '#9333ea'}" class="li`)}${ui.edit ? xBtn('delTodo', { id: t.id }) : ''}</div>`;
   }
   const filt = `<div class="flt"><span class="sm" style="font-weight:900">Show</span>${['family', ...S.people.map((p) => p.id)].map((id) => btn('todoFilter', av(id, 56, id === f, 22), '', { id })).join('')}</div>`;
   return header('todos', 'To-dos', editBtn() + addBtn('addTodo')) + `<div class="ab" style="gap:10px">${filt}${rows || `<div class="empty">${gl('todos', 80, 'var(--u)', 1.6)}Nothing to do. Nice!</div>`}${pager}<p class="foot" style="margin-top:auto">Ticked items leave the list tomorrow.</p></div>`;
@@ -369,7 +370,7 @@ V.countdowns = () => {
 ${first ? `<div class="hero" style="display:flex;align-items:center;gap:26px"><span style="font-size:140px;font-weight:900;line-height:.9;letter-spacing:-4px">${first.days}</span><span><span style="font-size:26px;font-weight:800">${first.days === 0 ? 'Today is' : first.days === 1 ? 'day until' : 'days until'}</span><br><b style="font-size:48px;font-weight:900;line-height:1.05">${esc(first.name)}</b><br><span style="font-size:24px;font-weight:800">${longDate(first.when)}</span></span></div>
 <p class="sm">The nearest one shows on Home and on the screensaver.</p>` : ''}
 <p class="eyebrow">Coming up</p>
-${items.map((c) => `<div style="display:flex;gap:10px;align-items:center"><div class="cdl" style="--pc:${col[c.kind] || '#9333ea'}"><span class="n">${c.days}<small>days</small></span><span style="flex:1"><b>${esc(c.name)}</b><span class="sm">${longDate(c.when)}</span></span><span class="tag">${esc(c.kind || 'Other')}</span></div>${ui.edit ? xBtn('delCountdown', { id: c.id }) : ''}</div>`).join('')}
+${items.map((c) => `<div class="lrow"><div class="cdl" style="--pc:${col[c.kind] || '#9333ea'}"><span class="n">${c.days}<small>days</small></span><span style="flex:1"><b>${esc(c.name)}</b><span class="sm">${longDate(c.when)}</span></span><span class="tag">${esc(c.kind || 'Other')}</span></div>${ui.edit ? xBtn('delCountdown', { id: c.id }) : ''}</div>`).join('')}
 ${ui.edit && first ? `<div class="sm">${btn('delCountdown', 'Delete "' + esc(first.name) + '"', 'pill', { id: first.id })}</div>` : ''}
 <div style="margin-top:auto">${pager}</div></div>`;
 };
@@ -461,20 +462,36 @@ SHEETS.event = () => {
   const dayChips = [...Array(7)].map((_, i) => { const k = key(addDays(fromKey(tk), i)); const d = fromKey(k); return btn('sheetSet', i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : `${DAYS[d.getDay()]} ${d.getDate()}`, 'pill' + (s.date === k ? ' on' : ''), { f: 'date', v: k }); }).join('');
   const [h, m] = (s.time || '15:30').split(':').map(Number);
   const step = (f, d, label) => `<div class="step">${btn('timeStep', gl('up', 32, 'currentColor', 3), 'pg', { f, d: 1 })}<b>${label}</b>${btn('timeStep', gl('down', 32, 'currentColor', 3), 'pg', { f, d: -1 })}</div>`;
-  return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>${s.id ? 'Edit event' : 'New event'}</h3>${btn('closeSheet', 'Cancel', 'pill')}</div>
+  return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>${s.onlyFrom ? 'Change just this day' : s.id ? 'Change event' : 'New event'}</h3>${btn('closeSheet', 'Cancel', 'pill')}</div>
 ${btn('eventTitle', `${esc(s.title)} <span class="sm" style="margin-left:auto">Change</span>`, 'field')}
 <p class="eyebrow">Who</p><div class="flt" style="gap:22px">${btn('sheetWho', av('family', 72, !s.who.length), '', { id: 'family' })}${S.people.map((p) => btn('sheetWho', av(p.id, 72, s.who.includes(p.id)), '', { id: p.id })).join('')}<span class="sm">Tap more than one</span></div>
 <p class="eyebrow">Day</p><div class="chips">${dayChips}${s.date > key(addDays(fromKey(tk), 6)) ? `<span class="pill on">${DAYS[fromKey(s.date).getDay()]} ${MONTHS[fromKey(s.date).getMonth()].slice(0, 3)} ${fromKey(s.date).getDate()}</span>` : ''}${btn('dateJump', gl('right', 22, 'currentColor', 3) + 'Later', 'pill')}</div>
 <p class="eyebrow">Time</p><div style="display:flex;align-items:center;gap:22px">${s.time ? step('h', 1, h % 12 || 12) + '<b style="font-size:56px">:</b>' + step('m', 1, pad(m)) + step('ap', 1, h >= 12 ? 'PM' : 'AM') : '<p class="h3" style="flex:1">All day</p>'}
 <div style="display:flex;flex-direction:column;gap:12px;margin-left:auto">${btn('sheetSet', 'All day', 'pill' + (s.time ? '' : ' on'), { f: 'allday', v: '1' })}</div></div>
 <p class="eyebrow">Repeat</p><div class="chips">${[['none', 'Never'], ['weekly', 'Every week'], ['biweekly', 'Every 2 weeks'], ['monthly', 'Every month'], ['yearly', 'Every year']].map(([v, l]) => btn('sheetSet', l, 'pill' + (s.repeat === v ? ' on' : ''), { f: 'repeat', v })).join('')}</div>
-${btn('saveEvent', gl('check', 32, '#fff', 3) + 'Save to calendar', 'big')}</div>`;
+${btn('saveEvent', gl('check', 32, '#fff', 3) + (s.id || s.onlyFrom ? 'Save changes' : 'Save to calendar'), 'big')}</div>`;
 };
 SHEETS.day = () => {
   const k = ui.sheet.k; const d = fromKey(k); const evs = eventsOn(k);
   return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>${longDate(d)}</h3>${btn('closeSheet', 'Close', 'pill')}</div>
-${evs.map((e) => `<div style="display:flex;gap:10px;align-items:center"><div class="li" style="--pc:${(e.who || []).length ? pc(e.who[0]) : '#9333ea'}"><span class="sm" style="width:110px;font-weight:900">${t12(e.time)}</span><b>${esc(e.title)}</b>${e.repeat && e.repeat !== 'none' ? '<span class="tag">Repeats</span>' : ''}<span class="ds" style="display:flex;gap:4px">${dots(e.who)}</span></div>${btn('editEvent', gl('edit', 26, 'currentColor'), 'pg', { id: e.id })}${xBtn('delEvent', { id: e.id })}</div>`).join('') || '<p class="sm">Nothing planned.</p>'}
+${evs.map((e) => `<div class="lrow">${btn('evOpen', `<span class="sm" style="width:110px;font-weight:900">${t12(e.time)}</span><b>${esc(e.title)}</b>${e.repeat && e.repeat !== 'none' ? '<span class="tag">Repeats</span>' : ''}<span class="ds" style="display:flex;gap:4px">${dots(e.who)}</span>`, 'li', { id: e.id, k }).replace('class="li"', `class="li" style="--pc:${(e.who || []).length ? pc(e.who[0]) : '#9333ea'}"`)}${btn('evEdit', gl('edit', 28, 'currentColor'), 'pg', { id: e.id, k })}${xBtn('evDel', { id: e.id, k })}</div>`).join('') || '<p class="sm">Nothing planned.</p>'}
+${evs.length ? '<p class="sm">Tap an event to change or delete it.</p>' : ''}
 ${btn('addEventOn', gl('plus', 32, '#fff', 3) + 'Add to this day', 'big', { k })}</div>`;
+};
+SHEETS.evActs = () => {
+  const s = ui.sheet; const e = S.events.find((x) => x.id === s.id); if (!e) return '';
+  const rep = e.repeat && e.repeat !== 'none'; const d = fromKey(s.k);
+  const who = (e.who || []).length ? e.who.map((x) => person(x).name).join(', ') : 'Everyone';
+  const repText = { weekly: 'Every week', biweekly: 'Every 2 weeks', monthly: 'Every month', yearly: 'Every year' }[e.repeat] || '';
+  let acts;
+  if (s.mode === 'del') acts = rep
+    ? `${btn('evDelOne', gl('trash', 28, 'currentColor') + `Delete just ${DAYS_LONG[d.getDay()]} ${d.getDate()}`, 'ghost danger')}${btn('evDelAll', gl('trash', 28, 'currentColor') + 'Delete every one', 'ghost danger')}`
+    : btn('evDelAll', gl('trash', 28, 'currentColor') + 'Delete this event', 'ghost danger');
+  else if (s.mode === 'edit') acts = `${btn('evEditOne', gl('edit', 28, 'currentColor') + `Change just ${DAYS_LONG[d.getDay()]} ${d.getDate()}`, 'ghost')}${btn('evEditAll', gl('edit', 28, 'currentColor') + 'Change every one', 'ghost')}`;
+  else acts = `${btn('evEdit', gl('edit', 28, 'currentColor') + 'Change it', 'ghost', { id: e.id, k: s.k })}${btn('evDel', gl('trash', 28, 'currentColor') + 'Delete it', 'ghost danger', { id: e.id, k: s.k })}`;
+  return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>${s.mode === 'del' ? 'Delete which?' : s.mode === 'edit' ? 'Change which?' : 'Event'}</h3>${btn('calDay', 'Back', 'pill', { k: s.k })}</div>
+<div class="evd" style="--pc:${(e.who || []).length ? pc(e.who[0]) : '#9333ea'}"><b>${esc(e.title)}</b><span class="sm">${DAYS_LONG[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()} · ${t12(e.time)}${rep ? ' · ' + repText : ''}</span><span class="sm">${esc(who)}</span></div>
+<div class="acts">${acts}</div></div>`;
 };
 SHEETS.chore = () => {
   const s = ui.sheet;
@@ -655,9 +672,21 @@ const A = {
   saveEvent: async () => {
     const s = ui.sheet; ui.sheet = null;
     const data = { title: s.title, who: s.who, date: s.date, time: s.time, repeat: s.repeat };
-    if (s.id) { await patch('events', s.id, data); toast('Event updated'); }
+    if (s.onlyFrom) {
+      const src = S.events.find((x) => x.id === s.onlyFrom); const old = src.skip || [];
+      await api('PATCH', `/api/c/events/${src.id}`, { skip: [...old, s.onlyDay].slice(-50) });
+      const r = await create('events', data);
+      toast(`${s.title} changed for ${DAYS_LONG[fromKey(s.onlyDay).getDay()]} only`, async () => { await api('DELETE', `/api/c/events/${r.id}`); await patch('events', src.id, { skip: old }); });
+    } else if (s.id) { await patch('events', s.id, data); toast('Event updated'); }
     else { const r = await create('events', data); toast(`${s.title} added to ${DAYS_LONG[fromKey(s.date).getDay()]}`, () => remove('events', r.id)); }
   },
+  evOpen: (d) => { ui.sheet = { type: 'evActs', id: d.id, k: d.k }; renderLayer(); },
+  evEdit: (d) => { const e = S.events.find((x) => x.id === d.id); if (e.repeat && e.repeat !== 'none') { ui.sheet = { type: 'evActs', id: d.id, k: d.k, mode: 'edit' }; return renderLayer(); } A.editEvent(d); },
+  evDel: (d) => { ui.sheet = { type: 'evActs', id: d.id, k: d.k, mode: 'del' }; renderLayer(); },
+  evEditAll: () => A.editEvent({ id: ui.sheet.id }),
+  evEditOne: () => { const { id, k } = ui.sheet; const e = S.events.find((x) => x.id === id); ui.sheet = { type: 'event', onlyFrom: id, onlyDay: k, title: e.title, who: e.who || [], date: k, time: e.time, repeat: 'none' }; renderLayer(); },
+  evDelAll: async () => { const { id, k } = ui.sheet; const e = S.events.find((x) => x.id === id); ui.sheet = { type: 'day', k }; await remove('events', id); toast(`Deleted ${e.title}`, () => patch('events', id, { deleted: false })); },
+  evDelOne: async () => { const { id, k } = ui.sheet; const e = S.events.find((x) => x.id === id); const old = e.skip || []; ui.sheet = { type: 'day', k }; await patch('events', id, { skip: [...old, k].slice(-50) }); toast(`${e.title} removed from ${DAYS_LONG[fromKey(k).getDay()]}`, () => patch('events', id, { skip: old })); },
   editEvent: (d) => { const e = S.events.find((x) => x.id === d.id); ui.sheet = { type: 'event', id: e.id, title: e.title, who: e.who || [], date: e.date, time: e.time, repeat: e.repeat || 'none' }; renderLayer(); },
   delEvent: async (d) => { const e = S.events.find((x) => x.id === d.id); await remove('events', d.id); toast(`Deleted ${e.title}`, () => patch('events', d.id, { deleted: false })); },
 
