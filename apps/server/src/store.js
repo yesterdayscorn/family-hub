@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 
 export const COLLECTIONS = [
   'events', 'chores', 'choreLog', 'shopping', 'todos', 'notes',
-  'dinners', 'recipes', 'countdowns', 'dogMeals', 'timers',
+  'dinners', 'recipes', 'countdowns', 'dogMeals', 'timers', 'schoolItems', 'schoolLog',
 ];
 
 const PEOPLE = [
@@ -26,6 +26,21 @@ const DEFAULT_SETTINGS = {
   weather: null, // { name, lat, lon } once Jerry confirms the town
 };
 
+// Before School checklists (0.0.4). `when` lists the weather kinds an item shows on:
+// cold (feels below 45°F), mild (45 to 59°F), warm (60°F and up). Empty = every day.
+function seedSchool() {
+  const now = new Date().toISOString();
+  const rows = [];
+  const add = (who, list) => list.forEach(([title, icon, when = []], i) =>
+    rows.push({ id: id(), who, title, icon, when, order: i, created: now, updated: now, deleted: false }));
+  const base = [['Get dressed', 'shirt'], ['Brush teeth', 'tooth']];
+  const clothes = [['Coat', 'coat', ['cold']], ['Boots', 'boot', ['cold']], ['Gloves', 'glove', ['cold']],
+    ['Jacket', 'jacket', ['mild']], ['Shoes', 'shoe', ['mild', 'warm']], ['Sunscreen', 'sunscreen', ['warm']]];
+  add('mackenzie', [...base, ['Comb hair', 'comb'], ['Water bottle', 'bottle'], ...clothes]);
+  add('hope', [...base, ['Brush hair', 'comb'], ['Water bottle', 'bottle'], ['Backpack', 'backpack'], ['Lunch', 'lunch'], ...clothes]);
+  return rows;
+}
+
 function seed() {
   const now = new Date().toISOString();
   const cd = (name, month, day, kind = 'Holiday') => ({ id: id(), name, month, day, yearly: true, kind, created: now, updated: now });
@@ -35,6 +50,7 @@ function seed() {
     settings: DEFAULT_SETTINGS,
     events: [], chores: [], choreLog: [], shopping: [], todos: [], notes: [],
     dinners: [], recipes: [], dogMeals: [], timers: [],
+    schoolItems: seedSchool(), schoolLog: [],
     countdowns: [
       cd('Christmas', 12, 25), cd("New Year's Day", 1, 1), cd("Valentine's Day", 2, 14),
       cd('Halloween', 10, 31), cd('Fourth of July', 7, 4),
@@ -52,6 +68,7 @@ export function openStore(dir) {
   let db;
   if (fs.existsSync(file)) {
     db = JSON.parse(fs.readFileSync(file, 'utf8'));
+    db.schoolItems ??= seedSchool();
     for (const c of COLLECTIONS) db[c] ??= [];
     db.settings = { ...DEFAULT_SETTINGS, ...(db.settings || {}) };
     db.people ??= PEOPLE;

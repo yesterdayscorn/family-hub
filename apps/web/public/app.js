@@ -1,4 +1,4 @@
-/* Family Hub OS 0.0.3 (started as 0.0.1 "Functional Test - Bloom").
+/* Family Hub OS 0.0.4 (started as 0.0.1 "Functional Test - Bloom").
    One page, tap-only, built for the 800 x 1280 portrait fridge screen.
    Everything is saved on the Pi through the small API in apps/server. */
 'use strict';
@@ -14,7 +14,7 @@ const APPS = {
   calendar: ['Calendar', PAL[0]], chores: ['Chores', PAL[1]], dinner: ['Dinner', PAL[2]], shopping: ['Shopping', PAL[3]],
   todos: ['To-dos', PAL[0]], notes: ['Notes', PAL[1]], weather: ['Weather', PAL[2]], recipes: ['Recipes', PAL[3]],
   timers: ['Timers', PAL[0]], scan: ['Scan', PAL[1]], photos: ['Photos', PAL[2]], apps: ['All apps', PAL[3]],
-  countdowns: ['Countdowns', PAL[0]], dog: ['Dog', PAL[1]], meds: ['Meds', PAL[2]], settings: ['Settings', '#6b5b8a'],
+  school: ['Before school', '#f59e0b'], countdowns: ['Countdowns', PAL[0]], dog: ['Dog', PAL[1]], meds: ['Meds', PAL[2]], settings: ['Settings', '#6b5b8a'],
 };
 const GRID = ['calendar', 'chores', 'dinner', 'shopping', 'todos', 'notes', 'weather', 'recipes'];
 const DOCK = ['timers', 'scan', 'photos', 'apps'];
@@ -96,6 +96,27 @@ function whatToWear(wx, offset = 0) {
   const extras = []; if (rain >= 40) extras.push('rain jacket'); if (snow) extras.push('snow boots'); if (uv >= 6) extras.push('sunscreen');
   return { outfit, extras, text: outfit + (extras.length ? ', ' + extras.join(', ') : '') };
 }
+
+/* ================= before school ================= */
+const SCHOOL_KIDS = ['hope', 'mackenzie'];
+const BIG_ICONS = ['mackenzie'];
+const SCHOOL_ICONS = ['shirt', 'tooth', 'comb', 'bottle', 'backpack', 'lunch', 'coat', 'boot', 'glove', 'jacket', 'shoe', 'hat', 'sunscreen', 'star'];
+function schoolWeather() {
+  const wx = wxToday();
+  if (wx && wx.hours.length) {
+    const morning = wx.hours.filter((h) => h.hour >= 7 && h.hour < 9); const src = morning.length ? morning : wx.hours;
+    const feels = Math.round(Math.min(...src.map((h) => h.feels)));
+    const kind = feels < 45 ? 'cold' : feels < 60 ? 'mild' : 'warm';
+    return { kind, feels, text: `${kind === 'cold' ? 'Cold' : kind === 'mild' ? 'Cool' : 'Warm'} morning, feels like ${feels}°` };
+  }
+  const m = new Date().getMonth();
+  const kind = [10, 11, 0, 1, 2].includes(m) ? 'cold' : [3, 9].includes(m) ? 'mild' : 'warm';
+  return { kind, feels: null, text: `No forecast yet, using ${kind === 'cold' ? 'winter' : kind === 'mild' ? 'spring and fall' : 'summer'} clothes` };
+}
+const schoolItems = (who, kind = schoolWeather().kind) => S.schoolItems.filter((i) => i.who === who && (!(i.when || []).length || i.when.includes(kind))).sort((a, b) => (a.order ?? 99) - (b.order ?? 99) || a.created.localeCompare(b.created));
+const schoolDone = (itemId, who, k = todayKey()) => S.schoolLog.find((l) => l.itemId === itemId && l.who === who && l.date === k);
+const schoolProgress = (who) => { const items = schoolItems(who); return { done: items.filter((i) => schoolDone(i.id, who)).length, total: items.length }; };
+const schoolMorning = () => { const n = new Date(); const m = n.getHours() * 60 + n.getMinutes(); return n.getDay() >= 1 && n.getDay() <= 5 && m >= 300 && m < 570; };
 
 /* ================= server ================= */
 async function api(method, path, body) {
@@ -203,6 +224,7 @@ V.home = () => {
     const shown = (upcoming.length ? upcoming : evs).slice(0, 3);
     today = `<button type="button" class="gcard today" data-a="go" data-v="calendar"><h3>Today <small>${evs.length ? `${evs.length} event${evs.length > 1 ? 's' : ''}` : 'Tap to open the calendar'}</small></h3>
 ${shown.map((e) => `<div class="row"><span class="tm">${t12(e.time)}</span><span class="ti">${esc(e.title)}</span><span class="ds">${e.who && e.who.length ? dots(e.who) : '<span class="dot" style="--pc:#9333ea"></span>'}</span></div>`).join('') || '<div class="row"><span class="ti" style="color:#8b7da6">Nothing on the calendar today</span></div>'}
+${schoolMorning() ? `<div class="row">${gl('school', 28, 'var(--u)')}<span class="ti">Before school: <b>${SCHOOL_KIDS.map((k) => { const p = schoolProgress(k); return `${esc(person(k).name)} ${p.done === p.total ? 'ready' : p.done + '/' + p.total}`; }).join(' · ')}</b></span></div>` : ''}
 <div class="row din">${gl('dinner', 28, 'var(--u)')}<span class="ti">Tonight: <b>${din ? esc(din.title) : 'not planned yet'}</b></span>${evs.length > 3 ? `<span class="sm">+${evs.length - 3} more</span>` : ''}</div>
 ${pinned ? `<div class="row">${gl('pin', 28, '#ca8a04')}<span class="ti"><b style="color:color-mix(in srgb,${pc(pinned.from)} 60%,#000)">${esc(person(pinned.from).name)}:</b> ${esc(pinned.text)}</span></div>` : ''}</button>`;
   } else {
@@ -212,6 +234,7 @@ ${pinned ? `<div class="row">${gl('pin', 28, '#ca8a04')}<span class="ti"><b styl
     today = `<div class="gcard today"><h3>${esc(p.name)}'s day <small>${ch.length ? `${left} of ${ch.length} chores left` : 'No chores today'}</small></h3>
 ${evs.map((e) => `<div class="row"><span class="tm">${t12(e.time)}</span><span class="ti">${esc(e.title)}</span><span class="ds">${dots(e.who)}</span></div>`).join('') || '<div class="row"><span class="ti" style="color:#8b7da6">No events today</span></div>'}
 <div class="din" style="display:grid;grid-template-columns:1fr 1fr;column-gap:14px">${ch.slice(0, 4).map((x) => { const d = choreDone(x.id, tk); return btn('tickChore', `<span class="ring${d ? ' y' : ''}" style="width:34px;height:34px;--pc:var(--u)">${d ? gl('check', 20, 'var(--ui)', 3.4) : ''}</span><span class="t">${esc(x.title)}</span>`, 'tk' + (d ? ' done' : ''), { id: x.id }).replace('class="tk', 'style="height:44px;font-size:22px" class="tk'); }).join('')}</div>
+${SCHOOL_KIDS.includes(ui.who) && schoolMorning() ? (() => { const sp = schoolProgress(ui.who); return btn('go', `${gl('school', 28, 'var(--u)')}<span class="ti">Before school: <b>${sp.done === sp.total ? 'all ready!' : sp.done + ' of ' + sp.total + ' done'}</b></span>`, 'row', { v: 'school' }).replace('class="row"', 'class="row" style="width:100%;text-align:left"'); })() : ''}
 <div class="row">${gl('dinner', 28, 'var(--u)')}<span class="ti">Tonight: <b>${din ? esc(din.title) : 'not planned yet'}</b></span>${forMe ? `<span class="sm">${gl('notes', 22, 'var(--u)')} ${forMe} note${forMe > 1 ? 's' : ''} for you</span>` : ''}</div></div>`;
   }
   const cd = nextCountdowns()[0];
@@ -232,7 +255,7 @@ ${dogTile('breakfast', bf, 'Breakfast')}${dogTile('dinner', dn, 'Dinner')}</div>
 
 V.apps = () => {
   const g = (title, apps) => `<p class="eyebrow">${title}</p><div class="agrid">${apps.map((a) => btn('go', `${ic(a, 96)}<span style="display:flex;align-items:center;gap:6px">${APPS[a][0]}${a === 'meds' ? gl('lock', 20, '#6b5b8a', 2.6) : ''}</span>`, 'app', { v: a })).join('')}</div>`;
-  return header('apps', 'All apps') + `<div class="ab" style="gap:16px">${g('Every day', GRID)}${g('Kitchen and family', ['timers', 'scan', 'photos', 'countdowns', 'dog', 'meds', 'settings'])}<p class="foot" style="margin-top:auto">Every app is one tap from Home. Back is always top left.</p></div>`;
+  return header('apps', 'All apps') + `<div class="ab" style="gap:16px">${g('Every day', GRID)}${g('Kitchen and family', ['school', 'timers', 'scan', 'photos', 'countdowns', 'dog', 'meds', 'settings'])}<p class="foot" style="margin-top:auto">Every app is one tap from Home. Back is always top left.</p></div>`;
 };
 
 /* ----- calendar ----- */
@@ -359,6 +382,22 @@ V.recipe = () => {
 <div style="height:160px;border-radius:30px;background:linear-gradient(160deg,${a},${b});display:grid;place-items:center;flex:none">${gl('dinner', 90, '#fff', 1.8)}</div>
 <div class="card" style="display:flex;flex-direction:column;gap:2px;overflow:hidden"><div class="shd"><p class="h3">Ingredients</p>${btn('addIng', gl('plus', 22, 'currentColor', 3) + 'Add', 'pill')}</div><p class="sm">Tick what we already have. The rest can go on the shopping list.</p>${ing || '<p class="sm" style="padding:16px 0">No ingredients yet.</p>'}</div>
 <div style="display:flex;gap:14px;margin-top:auto">${btn('recipeMenu', gl('calendar', 30, '#fff') + 'Put on the menu', 'big').replace('class="big"', 'class="big" style="flex:1"')}${btn('recipeShop', gl('shopping', 28, 'currentColor') + `Add ${missing.length} missing`, 'ghost', {}).replace('class="ghost"', `class="ghost" style="height:88px"${missing.length ? '' : ' disabled'}`)}</div></div>`;
+};
+
+/* ----- before school ----- */
+V.school = () => {
+  const kid = SCHOOL_KIDS.includes(ui.who) ? ui.who : (ui.schoolKid || SCHOOL_KIDS[0]);
+  const sw = schoolWeather(); const items = schoolItems(kid, sw.kind); const big = BIG_ICONS.includes(kid);
+  const done = items.filter((i) => schoolDone(i.id, kid)).length;
+  const tabs = SCHOOL_KIDS.map((k) => { const p = schoolProgress(k); return btn('schoolKid', `${av(k, 52, false, 22)}<span>${esc(person(k).name)}</span><small>${p.done === p.total && p.total ? 'Ready!' : p.done + ' of ' + p.total}</small>`, k === kid ? 'on' : '', { id: k }); }).join('');
+  const tiles = items.map((i) => { const d = schoolDone(i.id, kid); return `<div class="stw">${btn('schoolTick', `<span class="si">${gl(i.icon || 'star', big ? 96 : 64, d ? '#fff' : 'var(--u)', 2)}</span><b>${esc(i.title)}</b>${d ? `<span class="ck">${gl('check', big ? 34 : 26, '#fff', 3.4)}</span>` : ''}`, 'st' + (d ? ' done' : '') + (big ? ' lg' : ''), { id: i.id, kid })}${ui.edit ? `<span class="sx">${xBtn('delSchool', { id: i.id })}</span>` : ''}</div>`; }).join('');
+  const all = items.length && done === items.length;
+  return header('school', 'Before school', btn('addSchool', gl('plus', 30, 'currentColor', 3), 'pill on', {}).replace('class="pill on"', 'class="pill on" aria-label="Add" style="width:64px;padding:0;justify-content:center"')) + `<div class="ab" style="gap:14px">
+<div class="kidtabs">${tabs}</div>
+<div class="wxnote">${gl(sw.kind === 'warm' ? 'sun' : sw.kind === 'mild' ? 'cloud' : 'snow', 30, 'var(--u)')}<span>${esc(sw.text)}${sw.kind === 'cold' ? ': coat, boots and gloves today' : sw.kind === 'mild' ? ': jacket and shoes today' : ': shoes and sunscreen today'}</span></div>
+${all ? `<div class="hero" style="text-align:center;padding:22px"><p style="font-size:44px;font-weight:900">All ready for school!</p><p style="font-size:24px;font-weight:800">Great job, ${esc(person(kid).name)}!</p></div>` : ''}
+<div class="sgrid${big ? ' lg' : ''}">${tiles || `<div class="empty">${gl('school', 80, 'var(--u)', 1.6)}No checklist yet. Tap Add.</div>`}</div>
+<div style="margin-top:auto;display:flex;align-items:center;gap:14px"><p class="foot" style="flex:1;text-align:left">Tap a picture when it's done. Clothes change with the weather. Resets every night.</p>${btn('toggleEdit', ui.edit ? 'Done' : gl('trash', 24, 'currentColor', 2.4) + 'Remove items', 'pill' + (ui.edit ? ' on' : ''))}</div></div>`;
 };
 
 /* ----- countdowns ----- */
@@ -514,6 +553,13 @@ SHEETS.evActs = () => {
 <div class="evd" style="--pc:${(e.who || []).length ? pc(e.who[0]) : '#9333ea'}"><b>${esc(e.title)}</b><span class="sm">${DAYS_LONG[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()} · ${t12(e.time)}${rep ? ' · ' + repText : ''}</span><span class="sm">${esc(who)}</span></div>
 <div class="acts">${acts}</div></div>`;
 };
+SHEETS.school = () => {
+  const s = ui.sheet;
+  return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>${esc(person(s.who).name)}: ${esc(s.title)}</h3>${btn('closeSheet', 'Cancel', 'pill')}</div>
+<p class="eyebrow">Picture</p><div class="icpick">${SCHOOL_ICONS.map((n) => btn('sheetSet', gl(n, 48, s.icon === n ? 'var(--ui)' : 'var(--u)', 2), s.icon === n ? 'on' : '', { f: 'icon', v: n })).join('')}</div>
+<p class="eyebrow">Show it on</p><div class="chips">${[['', 'Every day'], ['cold', 'Cold days'], ['mild', 'Cool days'], ['warm', 'Warm days']].map(([v, l]) => btn('schoolWhen', l, 'pill' + ((v === '' ? !s.when.length : s.when.includes(v)) ? ' on' : ''), { v })).join('')}</div>
+${btn('saveSchool', gl('check', 32, '#fff', 3) + 'Add to the checklist', 'big')}</div>`;
+};
 SHEETS.chore = () => {
   const s = ui.sheet;
   return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>New chore: ${esc(s.title)}</h3>${btn('closeSheet', 'Cancel', 'pill')}</div>
@@ -612,6 +658,7 @@ function notifications() {
   if (next) out.push({ icon: 'calendar', col: '#14b8a6', label: 'Next · ' + t12(next.time), title: next.title, sub: (next.who || []).map((x) => person(x).name).join(', ') });
   const ch = S.people.map((p) => { const c = choresFor(p.id, tk); const left = c.filter((x) => !choreDone(x.id, tk)).length; return c.length ? `${p.name} ${left ? left + ' left' : 'done'}` : null; }).filter(Boolean);
   if (ch.length) out.push({ icon: 'chores', col: '#9333ea', label: 'Chores today', title: ch.slice(0, 2).join(' · '), sub: ch.slice(2).join(' · ') });
+  if (schoolMorning()) out.push({ icon: 'school', col: '#f59e0b', label: 'Before school', title: SCHOOL_KIDS.map((k) => { const p = schoolProgress(k); return `${person(k).name} ${p.done === p.total ? 'ready' : p.done + '/' + p.total}`; }).join(' · '), sub: '' });
   const dn = dogMeal('dinner'); const bf = dogMeal('breakfast');
   out.push({ icon: 'dog', col: '#f472b6', label: S.settings.dogName || 'Dog', title: `Breakfast ${bf ? '✓' : 'not fed'} · Dinner ${dn ? '✓' : 'not fed'}`, sub: '' });
   const need = S.shopping.filter((s) => !s.got).length;
@@ -784,6 +831,20 @@ const A = {
     const r = await create('countdowns', { name: s.title, month: s.month, day: s.day, yearly: s.yearly, year: s.yearly ? null : year, kind: s.kind }); toast(`Counting down to ${s.title}`, () => remove('countdowns', r.id));
   },
   delCountdown: async (d) => { const c = S.countdowns.find((x) => x.id === d.id); await remove('countdowns', d.id); toast(`Deleted ${c.name}`, () => patch('countdowns', d.id, { deleted: false })); },
+
+  /* before school */
+  schoolKid: (d) => { ui.schoolKid = d.id; if (ui.who !== 'family') setWho(d.id); render(); },
+  schoolTick: async (d) => {
+    const it = S.schoolItems.find((x) => x.id === d.id); const done = schoolDone(d.id, d.kid);
+    if (done) return remove('schoolLog', done.id);
+    await create('schoolLog', { itemId: d.id, who: d.kid, date: todayKey() });
+    const p = schoolProgress(d.kid);
+    toast(p.done === p.total ? `${person(d.kid).name} is ready for school!` : `${it.title} done`, () => { const l = schoolDone(d.id, d.kid); if (l) return remove('schoolLog', l.id); });
+  },
+  addSchool: () => { const kid = SCHOOL_KIDS.includes(ui.who) ? ui.who : (ui.schoolKid || SCHOOL_KIDS[0]); openText({ title: `Add to ${person(kid).name}'s checklist`, placeholder: 'Feed the fish, Library book…', go: 'Next', onDone: (title) => { ui.sheet = { type: 'school', who: kid, title, icon: 'star', when: [] }; renderLayer(); } }); },
+  schoolWhen: (d) => { const s = ui.sheet; s.when = !d.v ? [] : s.when.includes(d.v) ? s.when.filter((x) => x !== d.v) : [...s.when, d.v]; renderLayer(); },
+  saveSchool: async () => { const s = ui.sheet; ui.sheet = null; const r = await create('schoolItems', { who: s.who, title: s.title, icon: s.icon, when: s.when, order: 50 }); toast(`${s.title} added for ${person(s.who).name}`, () => remove('schoolItems', r.id)); },
+  delSchool: async (d) => { const it = S.schoolItems.find((x) => x.id === d.id); await remove('schoolItems', d.id); toast(`Removed ${it.title}`, () => patch('schoolItems', d.id, { deleted: false })); },
 
   /* dog */
   dog: (d) => {

@@ -270,3 +270,27 @@ h1,h2,h3,h4,p{margin:0}
 .tmr.mini2{padding:8px 12px 8px 24px;gap:14px;min-height:0}
 .tmr.mini2 .nm{flex:1;font-size:24px;font-weight:900}
 .tmr.mini2 b{font-size:40px;font-weight:900;font-variant-numeric:tabular-nums}
+/* 0.0.4 before school */
+.kidtabs{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.kidtabs button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:14px;align-items:center;background:#fff;border-radius:24px;padding:12px 18px;text-align:left}
+.kidtabs button .av{grid-row:span 2}
+.kidtabs button span:not(.av){font-size:28px;font-weight:900}
+.kidtabs button small{font-size:20px;font-weight:800;color:#6b5b8a}
+.kidtabs button.on{box-shadow:inset 0 0 0 4px var(--u);background:var(--us)}
+.wxnote{display:flex;align-items:center;gap:12px;background:#fff;border-radius:20px;padding:12px 18px;font-size:22px;font-weight:800}
+.sgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sgrid.lg{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.stw{position:relative;display:flex}
+.st{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#fff;border-radius:28px;min-height:170px;padding:12px;position:relative;text-align:center;box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--u) 22%,#fff)}
+.st b{font-size:24px;font-weight:900;line-height:1.1}
+.st.lg{min-height:196px;gap:10px}
+.st.lg b{font-size:32px}
+.st .si{display:grid;place-items:center}
+.st.done{background:#22c55e;color:#fff;box-shadow:none}
+.st .ck{position:absolute;top:10px;right:10px;width:48px;height:48px;border-radius:50%;background:#15803d;display:grid;place-items:center}
+.sx{position:absolute;left:8px;top:8px}
+.icpick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.icpick button{height:78px;border-radius:20px;background:#faf7fe;display:grid;place-items:center}
+.icpick button.on{background:var(--u)}
+.st.done b{text-decoration:none!important;opacity:1!important;color:#fff!important}
+.st.done{opacity:1!important}
