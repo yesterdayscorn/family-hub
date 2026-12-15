@@ -118,8 +118,8 @@ h1,h2,h3,h4,p{margin:0}
 .dogt.nudge{box-shadow:inset 0 0 0 5px #f97316}
 .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 0;margin-top:14px;justify-items:center}
 .app{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:22px;font-weight:800}
-.dock{position:absolute;left:34px;right:34px;bottom:24px;display:flex;justify-content:space-around;padding:18px;border-radius:44px;background:rgba(255,255,255,.7);box-shadow:0 8px 30px rgba(60,20,120,.12),inset 0 0 0 2px rgba(255,255,255,.9)}
-.dock .app{font-size:18px;gap:6px}
+.dock{position:absolute;left:34px;right:34px;bottom:16px;display:flex;justify-content:space-around;padding:10px 18px;border-radius:44px;background:rgba(255,255,255,.7);box-shadow:0 8px 30px rgba(60,20,120,.12),inset 0 0 0 2px rgba(255,255,255,.9)}
+.dock .app{font-size:22px;gap:8px}
 .ver{position:absolute;right:16px;top:12px;font-size:14px;font-weight:900;color:#5b4d78}
 .tchip{position:absolute;left:40px;top:12px;font-size:16px;font-weight:900;color:#fff;background:#1f1633;border-radius:99px;padding:4px 12px}
 
@@ -294,3 +294,6 @@ h1,h2,h3,h4,p{margin:0}
 .icpick button.on{background:var(--u)}
 .st.done b{text-decoration:none!important;opacity:1!important;color:#fff!important}
 .st.done{opacity:1!important}
+.kidone{display:flex;align-items:center;gap:16px;background:#fff;border-radius:24px;padding:12px 20px}
+.kidone b{flex:1;font-size:30px;font-weight:900}
+.kidone .sm{font-size:22px;font-weight:800}

@@ -1,7 +1,7 @@
 {
   "name": "family-hub",
   "private": true,
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Family Hub OS for the Salois Family Hub",
   "packageManager": "pnpm@10",
   "engines": {

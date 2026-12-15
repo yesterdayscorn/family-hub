@@ -1,4 +1,4 @@
-/* Family Hub OS 0.0.4 (started as 0.0.1 "Functional Test - Bloom").
+/* Family Hub OS 0.0.5 (started as 0.0.1 "Functional Test - Bloom").
    One page, tap-only, built for the 800 x 1280 portrait fridge screen.
    Everything is saved on the Pi through the small API in apps/server. */
 'use strict';
@@ -14,9 +14,9 @@ const APPS = {
   calendar: ['Calendar', PAL[0]], chores: ['Chores', PAL[1]], dinner: ['Dinner', PAL[2]], shopping: ['Shopping', PAL[3]],
   todos: ['To-dos', PAL[0]], notes: ['Notes', PAL[1]], weather: ['Weather', PAL[2]], recipes: ['Recipes', PAL[3]],
   timers: ['Timers', PAL[0]], scan: ['Scan', PAL[1]], photos: ['Photos', PAL[2]], apps: ['All apps', PAL[3]],
-  school: ['Before school', '#f59e0b'], countdowns: ['Countdowns', PAL[0]], dog: ['Dog', PAL[1]], meds: ['Meds', PAL[2]], settings: ['Settings', '#6b5b8a'],
+  school: ['Before school', '#f472b6'], countdowns: ['Countdowns', PAL[0]], dog: ['Dog', PAL[1]], meds: ['Meds', PAL[2]], settings: ['Settings', '#6b5b8a'],
 };
-const GRID = ['calendar', 'chores', 'dinner', 'shopping', 'todos', 'notes', 'weather', 'recipes'];
+const GRID = ['calendar', 'chores', 'dinner', 'shopping', 'todos', 'school', 'weather', 'recipes'];
 const DOCK = ['timers', 'scan', 'photos', 'apps'];
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -98,7 +98,7 @@ function whatToWear(wx, offset = 0) {
 }
 
 /* ================= before school ================= */
-const SCHOOL_KIDS = ['hope', 'mackenzie'];
+const SCHOOL_KIDS = ['mackenzie'];
 const BIG_ICONS = ['mackenzie'];
 const SCHOOL_ICONS = ['shirt', 'tooth', 'comb', 'bottle', 'backpack', 'lunch', 'coat', 'boot', 'glove', 'jacket', 'shoe', 'hat', 'sunscreen', 'star'];
 function schoolWeather() {
@@ -138,14 +138,15 @@ function live() {
 
 /* ================= theme + building blocks ================= */
 function applyTheme() {
-  const p = person(ui.who);
-  const fam = ui.who === 'family';
+  const tid = ui.view === 'school' && !SCHOOL_KIDS.includes(ui.who) ? SCHOOL_KIDS[0] : ui.who;
+  const p = person(tid);
+  const fam = tid === 'family';
   scr.style.setProperty('--u', p.colour);
   scr.style.setProperty('--ui', p.ink);
   scr.style.setProperty('--us', fam ? '#f3ecfd' : `color-mix(in srgb,${p.colour} 14%,#fff)`);
   scr.style.setProperty('--ug', fam ? GRAD : `linear-gradient(135deg,${p.colour},color-mix(in srgb,${p.colour} 55%,#fff))`);
 }
-const ic = (app, size = 92) => `<span class="ic sq" style="--ac:${ui.who === 'family' ? APPS[app][1] : 'var(--u)'};width:${size}px;height:${size}px">${gl(app, Math.round(size * 0.5), '#fff')}</span>`;
+const ic = (app, size = 92) => `<span class="ic sq" style="--ac:${ui.who === 'family' || app === 'school' ? APPS[app][1] : 'var(--u)'};width:${size}px;height:${size}px">${gl(app, Math.round(size * 0.5), '#fff')}</span>`;
 function av(pid, size = 84, on = false, fs) {
   if (pid === 'family') return `<span class="av fam${on ? ' on' : ''}" style="--pc:#9333ea;width:${size}px;height:${size}px"><i></i></span>`;
   const p = person(pid);
@@ -250,12 +251,12 @@ ${today}
 <div class="mini">${cd ? btn('go', `${ic('countdowns', 64)}<b>${cd.days}</b><span>${cd.days === 0 ? 'Today is' : cd.days === 1 ? 'day to' : 'days to'}<br>${esc(cd.name)}</span>`, 'cd', { v: 'countdowns' }) : btn('go', `${ic('countdowns', 64)}<span>Add a<br>countdown</span>`, 'cd', { v: 'countdowns' })}
 ${dogTile('breakfast', bf, 'Breakfast')}${dogTile('dinner', dn, 'Dinner')}</div>
 <div class="grid">${GRID.map((a) => btn('go', `${ic(a, 96)}<span>${APPS[a][0]}</span>`, 'app', { v: a })).join('')}</div>
-<div class="dock">${DOCK.map((a) => btn('go', `${ic(a, 80)}<span>${APPS[a][0]}</span>`, 'app', { v: a })).join('')}</div></div>`;
+<div class="dock">${DOCK.map((a) => btn('go', `${ic(a, 96)}<span>${APPS[a][0]}</span>`, 'app', { v: a })).join('')}</div></div>`;
 };
 
 V.apps = () => {
   const g = (title, apps) => `<p class="eyebrow">${title}</p><div class="agrid">${apps.map((a) => btn('go', `${ic(a, 96)}<span style="display:flex;align-items:center;gap:6px">${APPS[a][0]}${a === 'meds' ? gl('lock', 20, '#6b5b8a', 2.6) : ''}</span>`, 'app', { v: a })).join('')}</div>`;
-  return header('apps', 'All apps') + `<div class="ab" style="gap:16px">${g('Every day', GRID)}${g('Kitchen and family', ['school', 'timers', 'scan', 'photos', 'countdowns', 'dog', 'meds', 'settings'])}<p class="foot" style="margin-top:auto">Every app is one tap from Home. Back is always top left.</p></div>`;
+  return header('apps', 'All apps') + `<div class="ab" style="gap:16px">${g('Every day', GRID)}${g('Kitchen and family', ['notes', 'timers', 'scan', 'photos', 'countdowns', 'dog', 'meds', 'settings'])}<p class="foot" style="margin-top:auto">Every app is one tap from Home. Back is always top left.</p></div>`;
 };
 
 /* ----- calendar ----- */
@@ -386,14 +387,14 @@ V.recipe = () => {
 
 /* ----- before school ----- */
 V.school = () => {
-  const kid = SCHOOL_KIDS.includes(ui.who) ? ui.who : (ui.schoolKid || SCHOOL_KIDS[0]);
+  const kid = SCHOOL_KIDS.includes(ui.who) ? ui.who : SCHOOL_KIDS.includes(ui.schoolKid) ? ui.schoolKid : SCHOOL_KIDS[0];
   const sw = schoolWeather(); const items = schoolItems(kid, sw.kind); const big = BIG_ICONS.includes(kid);
   const done = items.filter((i) => schoolDone(i.id, kid)).length;
   const tabs = SCHOOL_KIDS.map((k) => { const p = schoolProgress(k); return btn('schoolKid', `${av(k, 52, false, 22)}<span>${esc(person(k).name)}</span><small>${p.done === p.total && p.total ? 'Ready!' : p.done + ' of ' + p.total}</small>`, k === kid ? 'on' : '', { id: k }); }).join('');
   const tiles = items.map((i) => { const d = schoolDone(i.id, kid); return `<div class="stw">${btn('schoolTick', `<span class="si">${gl(i.icon || 'star', big ? 96 : 64, d ? '#fff' : 'var(--u)', 2)}</span><b>${esc(i.title)}</b>${d ? `<span class="ck">${gl('check', big ? 34 : 26, '#fff', 3.4)}</span>` : ''}`, 'st' + (d ? ' done' : '') + (big ? ' lg' : ''), { id: i.id, kid })}${ui.edit ? `<span class="sx">${xBtn('delSchool', { id: i.id })}</span>` : ''}</div>`; }).join('');
   const all = items.length && done === items.length;
   return header('school', 'Before school', btn('addSchool', gl('plus', 30, 'currentColor', 3), 'pill on', {}).replace('class="pill on"', 'class="pill on" aria-label="Add" style="width:64px;padding:0;justify-content:center"')) + `<div class="ab" style="gap:14px">
-<div class="kidtabs">${tabs}</div>
+${SCHOOL_KIDS.length > 1 ? `<div class="kidtabs">${tabs}</div>` : `<div class="kidone">${av(kid, 64, false, 28)}<b>${esc(person(kid).name)}'s checklist</b><span class="sm">${done === items.length && items.length ? 'Ready!' : done + ' of ' + items.length + ' done'}</span></div>`}
 <div class="wxnote">${gl(sw.kind === 'warm' ? 'sun' : sw.kind === 'mild' ? 'cloud' : 'snow', 30, 'var(--u)')}<span>${esc(sw.text)}${sw.kind === 'cold' ? ': coat, boots and gloves today' : sw.kind === 'mild' ? ': jacket and shoes today' : ': shoes and sunscreen today'}</span></div>
 ${all ? `<div class="hero" style="text-align:center;padding:22px"><p style="font-size:44px;font-weight:900">All ready for school!</p><p style="font-size:24px;font-weight:800">Great job, ${esc(person(kid).name)}!</p></div>` : ''}
 <div class="sgrid${big ? ' lg' : ''}">${tiles || `<div class="empty">${gl('school', 80, 'var(--u)', 1.6)}No checklist yet. Tap Add.</div>`}</div>
@@ -841,7 +842,7 @@ const A = {
     const p = schoolProgress(d.kid);
     toast(p.done === p.total ? `${person(d.kid).name} is ready for school!` : `${it.title} done`, () => { const l = schoolDone(d.id, d.kid); if (l) return remove('schoolLog', l.id); });
   },
-  addSchool: () => { const kid = SCHOOL_KIDS.includes(ui.who) ? ui.who : (ui.schoolKid || SCHOOL_KIDS[0]); openText({ title: `Add to ${person(kid).name}'s checklist`, placeholder: 'Feed the fish, Library book…', go: 'Next', onDone: (title) => { ui.sheet = { type: 'school', who: kid, title, icon: 'star', when: [] }; renderLayer(); } }); },
+  addSchool: () => { const kid = SCHOOL_KIDS.includes(ui.who) ? ui.who : SCHOOL_KIDS.includes(ui.schoolKid) ? ui.schoolKid : SCHOOL_KIDS[0]; openText({ title: `Add to ${person(kid).name}'s checklist`, placeholder: 'Feed the fish, Library book…', go: 'Next', onDone: (title) => { ui.sheet = { type: 'school', who: kid, title, icon: 'star', when: [] }; renderLayer(); } }); },
   schoolWhen: (d) => { const s = ui.sheet; s.when = !d.v ? [] : s.when.includes(d.v) ? s.when.filter((x) => x !== d.v) : [...s.when, d.v]; renderLayer(); },
   saveSchool: async () => { const s = ui.sheet; ui.sheet = null; const r = await create('schoolItems', { who: s.who, title: s.title, icon: s.icon, when: s.when, order: 50 }); toast(`${s.title} added for ${person(s.who).name}`, () => remove('schoolItems', r.id)); },
   delSchool: async (d) => { const it = S.schoolItems.find((x) => x.id === d.id); await remove('schoolItems', d.id); toast(`Removed ${it.title}`, () => patch('schoolItems', d.id, { deleted: false })); },
