@@ -64,7 +64,7 @@ h1{font:700 clamp(32px,5vw,46px)/1.05 "Cabin Sketch",cursive;margin:24px 0 8px}
 details{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px}
 summary{cursor:pointer;font-weight:800;min-height:32px;display:flex;align-items:center}
 </style></head><body>
-<header style="position:relative"><span style="position:absolute;top:16px;right:max(16px,4vw);background:#c3aee8;color:#2e1065;font:800 13px Nunito,sans-serif;border-radius:999px;padding:4px 12px;z-index:2">Wizard v1.8 · Dec 13, 2026</span><div class="stripe"><i></i><i></i><i></i><i></i></div><div class="wrap">
+<header style="position:relative"><span style="position:absolute;top:16px;right:max(16px,4vw);background:#c3aee8;color:#2e1065;font:800 13px Nunito,sans-serif;border-radius:999px;padding:4px 12px;z-index:2">Wizard v1.9 · Dec 13, 2026</span><div class="stripe"><i></i><i></i><i></i><i></i></div><div class="wrap">
 <h1>Fridge Hub Project Wizard</h1>
 <p class="sub">One day at a time. Weekdays stay small, Wednesdays are off, and weekends are build days. Delay a step and the whole schedule moves with it.</p>
 <div class="meta">
@@ -97,6 +97,7 @@ summary{cursor:pointer;font-weight:800;min-height:32px;display:flex;align-items:
 const T=[
 {id:'jointtest',s:1,t:'Check the joint test print',d:'The two joint test pieces (bottom of the frame and top of the chin, black PETG) printed overnight. Slide the chin piece into the frame piece: the side lips should go into the wall pockets and the tabs should land on the cross wall, with light hand pressure. Look at the front seam: is it one flush line? Note anything tight, loose or rough, and send Claude a photo of the front and the back.',u:'https://claude.ai/artifact/14FBdHpcooVe9HHmEdwcoY#print',ut:'Open the assembly guide'},
 {id:'measurejoint',s:1,t:'Measure the screen sockets and Pi standoffs',d:'For the v0.7 chin joint (cable lane). With the screen face down: measure how far the TOUCH, POWER and DISPLAY sockets are from the left edge of the screen. Measure the height of the standoffs under the Pi. Then tell Claude whether the Pi stays on standoffs on the back of the screen. Send the numbers to Claude, and hold off on printing the back covers until v0.7 is ready.'},
+{id:'printv07',s:1,on:'2026-12-16',t:'Test print the v0.7 case',d:'Load FridgeHubPortrait_v0.7_all_parts.3mf in Bambu Studio and print the upper frame and the chin (both face down, brim on the upper frame). v0.7 is 12 mm deeper (42 mm) and has an open cable lane at the chin joint. Fit the screen and the Pi on its standoffs, plug in every cable, and check that the plugs pass through the lane and the joint closes. Send Claude a photo. Print the covers only once this fits.',u:'https://claude.ai/artifact/7AtkGVS73LmKf9Sh1BR5gR',ut:'Open the 3D viewer'},
 {id:'order',s:1,t:'Order the remaining parts',d:'The screen and the lavender PETG are on their way. Order everything else for the all-in-one housing so it arrives together.',l:['15 cm flat HDMI cable, full-size both ends (30 cm if you stay landscape), and a two-pack of short USB cables with 90° angled USB-A plugs (touch, and one to cut for the scanner)','5.1 V 2.5 A micro-USB Pi supply, plus a 5 V 2 A USB charger and 2 m micro-USB cord for the screen','64–128 GB low-profile USB flash drive, a small backup stick, and a 64–128 GB microSD card for photos','7 × 20×3 mm magnets and epoxy','5 M3 heat-set inserts, 2 × M3×12 and 3 × M3×8 screws, and 4 × M2.5×6 self-tapping screws for the Pi','The threaded GM861 scanner (get the seller\'s wire-colour pin chart)']},
 {id:'askmodel',s:1,c:1,t:'Housing models v0.1 (done)',d:'Done Dec 13: landscape and portrait v0.1 models, with portrait as the default. See the 3D viewers linked in the plan.'},
 {id:'uireview',s:1,c:1,t:'Review the five interface concepts',d:'Software is in the concept phase: no Family Hub OS release yet. Open the Interface Concepts Wizard and go through all five: A Bloom, B Poster (Bauhaus), C Planner (paper), D Pixel (retro game) and E Glass night. Switch the active person, open a few apps, and watch the screensaver. Let the kids try it too.',u:'https://claude.ai/artifact/Tx8hboGJ4TnMnaRyFp4pCE',ut:'Open the Interface Concepts Wizard'},
@@ -150,6 +151,7 @@ try{view=localStorage.getItem('fhw-view')}catch(e){}
 function schedule(){
   const used={},out=[];let cur=cfg.start,prev=null;
   for(const t of T){
+    if(t.on){out.push({...t,day:t.on});continue}
     let d=cur;
     if(t.n==='screen'&&d<SCREEN)d=SCREEN;
     if(t.n==='parts'&&d<cfg.parts)d=cfg.parts;
@@ -177,7 +179,7 @@ function render(){
   const cur=document.querySelector('.strip [aria-current=true]');if(cur)cur.scrollIntoView({block:'nearest',inline:'center'});
   const ts=sched.filter(t=>t.day===view),i=days.indexOf(view),k=kind(view),wd=parse(view).getDay();
   const col={heavy:'#7e22ce',light:'#0f766e',rest:'#64748b'}[k];
-  const label=k==='rest'?'Rest day: no project work':(ts.length?(k==='heavy'?'Weekend build day':(wd===2?'Very light day':'Light day')):'Nothing scheduled');
+  const label=k==='rest'?(ts.length?'Rest day, with one step you picked':'Rest day: no project work'):(ts.length?(k==='heavy'?'Weekend build day':(wd===2?'Very light day':'Light day')):'Nothing scheduled');
   const load=ts.reduce((a,t)=>a+t.s,0);
   let body;
   if(!ts.length)body=`<div class="empty"><b>${k==='rest'?'Day off':'Free day'}</b>${k==='rest'?'Wednesdays are off. Enjoy it.':'Nothing on the plan today. You\'re either waiting on something or ahead.'}</div>`;

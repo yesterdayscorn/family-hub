@@ -5,7 +5,7 @@ Offline, self-contained copies of the project guides (images inlined). Open them
 | File | Guide | Version | Live version |
 | --- | --- | --- | --- |
 | [build-plan.html](build-plan.html) | Salois Hub Project Plan (master build plan + Family Hub OS software guide) | Plan v2.13 | [claude.ai](https://claude.ai/artifact/A8Jm4bdPFjJ2bmgjHJw9fM) |
-| [project-wizard.html](project-wizard.html) | Fridge Hub Project Wizard (day-by-day build schedule) | Wizard v1.8 | [claude.ai](https://claude.ai/artifact/AFAyLQpJ1sPasXsuuDhPgd) |
+| [project-wizard.html](project-wizard.html) | Fridge Hub Project Wizard (day-by-day build schedule) | Wizard v1.9 | [claude.ai](https://claude.ai/artifact/AFAyLQpJ1sPasXsuuDhPgd) |
 | [assembly-guide.html](assembly-guide.html) | Fridge Hub Assembly Guide (portrait enclosure) | v0.2 | [claude.ai](https://claude.ai/artifact/14FBdHpcooVe9HHmEdwcoY) |
 | [interface-concepts-wizard.html](interface-concepts-wizard.html) | Interface Concepts Wizard (UI design options) | v2.0 | [claude.ai](https://claude.ai/artifact/Tx8hboGJ4TnMnaRyFp4pCE) |
 
