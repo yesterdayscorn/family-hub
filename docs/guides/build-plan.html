@@ -93,7 +93,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 .wear{width:100%;border-collapse:collapse;font-size:15px}.wear td,.wear th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
 .steps{padding-left:22px}.steps li{margin:8px 0}
 </style></head><body>
-<header><span class="ver">Plan v2.13 · Dec 13, 2026</span><div class="stripe"><i></i><i></i><i></i><i></i></div><div class="wrap hero">
+<header><span class="ver">Plan v2.14 · Dec 13, 2026</span><div class="stripe"><i></i><i></i><i></i><i></i></div><div class="wrap hero">
 <div><h1>Fridge Hub master plan</h1>
 <p class="lead">The <b>Fridge Hub</b>: a 10.1" touchscreen, a Raspberry Pi and a barcode scanner in one magnetic lavender housing on the side of the fridge. It runs <b>Family Hub OS</b>, reached privately over your Tailscale network. Together they make the <b>Salois Family Hub</b>.</p>
 <div class="facts"><div><b>≈ $201</b><span>new parts, using your Pi 3 B+ and your printer</span></div><div><b>$0 / mo</b><span>Tailscale's free plan covers up to 6 people</span></div><div><b>5 weekends</b><span>from ordering to the finished cord cover</span></div></div></div>
@@ -1100,6 +1100,7 @@ export function startScanner() {
 <tr><td>Every 15 min</td><td>calendar-sync</td><td>Two-way sync with the family Google calendars (section 16)</td></tr>
 <tr><td>Midnight</td><td>new-day</td><td>Rolls chores and Day Views to the new day, hides expired notes</td></tr>
 <tr><td>2:00 AM</td><td>backup</td><td>Safe copy of the database to the backup stick (section 20)</td></tr>
+<tr><td>2:15 AM</td><td>offsite</td><td>Encrypted copy of that backup to Google Drive, no meds (section 20, planned)</td></tr>
 <tr><td>2:30 AM</td><td>photos</td><td>Resizes new photos for the screensaver</td></tr>
 <tr><td>3:00 AM Sundays</td><td>tidy</td><td>Removes rows deleted over 30 days ago, trims logs, checks disk space</td></tr>
 <tr><td>10:30 PM / 6:00 AM</td><td>screen</td><td>Screen off and on</td></tr>
@@ -1197,6 +1198,7 @@ jobs:
 <div><b>Copy 1: live</b><span>The database on the boot flash drive.</span></div>
 <div><b>Copy 2: nightly</b><span>At 2 AM, SQLite's own <code>VACUUM INTO</code> writes a consistent copy to the backup stick, which keeps 14 nightly and 8 weekly copies.</span></div>
 <div><b>Copy 3: weekly, off the Pi</b><span>Every Sunday, your PC pulls the latest backup and the photos over Tailscale. If the Pi is ever lost, the family's data isn't.</span></div>
+<div><b>Copy 4: nightly, off-site (planned)</b><span>After the 2 AM backup, the Pi encrypts that night's copy with <code>age</code> and uploads it with <code>rclone</code> to a "Family Hub Backups" folder in your Google Drive, keeping 30 nights. Google only ever sees scrambled data, and the key stays with you. The hub still runs only on the Pi: Drive is just the safe-deposit box if the Pi, the stick and your PC were all lost at once. <b>Meds never go</b>: <code>meds.db</code> is left out of this copy.</span></div>
 </div>
 <pre><code># the core of the nightly backup
 sqlite3 /var/lib/familyhub/hub.db "VACUUM INTO '/mnt/backup/hub-$(date +%F).db'"</code></pre>
@@ -1254,7 +1256,7 @@ sqlite3 /var/lib/familyhub/hub.db "VACUUM INTO '/mnt/backup/hub-$(date +%F).db'"
 <div class="ph" style="--c:var(--m)"><div class="when">0.3<small>The family</small></div><div><ul><li>Your data moved across from the concept hub.</li><li>Phones over Tailscale, "who's this?" and PINs, the message board app.</li></ul></div></div>
 <div class="ph" style="--c:var(--j)"><div class="when">0.4<small>Weather and photos</small></div><div><ul><li>The Weather app with what to wear.</li><li>The photo screensaver with the day's overlay.</li></ul></div></div>
 <div class="ph" style="--c:var(--a)"><div class="when">0.5<small>After Jan 4</small></div><div><ul><li>The Scan app: scan to shopping on the fridge, and camera scanning on phones.</li></ul></div></div>
-<div class="ph" style="--c:var(--h)"><div class="when">0.6–0.9<small>Settling in</small></div><div><ul><li>Backups and the restore drill, Google Calendar sync, polish from family feedback.</li><li>The Meds app (Pi-only, PIN-locked).</li></ul></div></div>
+<div class="ph" style="--c:var(--h)"><div class="when">0.6–0.9<small>Settling in</small></div><div><ul><li>Backups and the restore drill, Google Calendar sync, polish from family feedback.</li><li>Nightly encrypted backup to Google Drive as the off-site copy (approved Dec 15; the data itself stays on the Pi).</li><li>The Meds app (Pi-only, PIN-locked).</li></ul></div></div>
 <div class="ph" style="--c:var(--m)"><div class="when">1.0<small>Family-ready</small></div><div><ul><li>A month on the fridge with no problems; the concept hub retires.</li></ul></div></div>
 <div class="ph" style="--c:var(--j)"><div class="when">1.x<small>Add-ons</small></div><div><ul><li>Home controls from Home Assistant, chore stars and rewards, routines for the kids.</li></ul></div></div>
 <div class="ph" style="--c:var(--a)"><div class="when">2.0<small>Later release</small></div><div><ul><li>Sound: a small speaker in the chin for scan beeps, timer alarms and alerts, with a grille added to the chin model.</li><li>Adult nutrition log with daily totals, and the kids' fruit and veggie mode.</li><li>Recipes to shopping list, pantry "put away" mode.</li></ul></div></div>
