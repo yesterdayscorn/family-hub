@@ -1,4 +1,4 @@
-/* Family Hub OS 0.0.5 (started as 0.0.1 "Functional Test - Bloom").
+/* Family Hub OS 0.0.6 (started as 0.0.1 "Functional Test - Bloom").
    One page, tap-only, built for the 800 x 1280 portrait fridge screen.
    Everything is saved on the Pi through the small API in apps/server. */
 'use strict';
@@ -293,11 +293,13 @@ V.chores = () => {
 /* ----- shopping ----- */
 V.shopping = () => {
   const tab = ui.shopTab || 'need';
-  const need = S.shopping.filter((s) => !s.got).sort((a, b) => a.created.localeCompare(b.created));
+  // 0.0.6: pinned items are bought every time. Ticking one never moves it to Got it;
+  // it stays on To get (pinned first) and just shows when it was last bought.
+  const need = S.shopping.filter((s) => !s.got).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || a.created.localeCompare(b.created));
   const got = S.shopping.filter((s) => s.got).sort((a, b) => b.updated.localeCompare(a.updated));
   const list = tab === 'need' ? need : got;
   const { items, pager } = paged(list, 8, 'shop' + tab);
-  const rows = items.map((s) => `<div class="lrow">${btn('tickShop', `<span class="box${s.got ? ' y' : ''}">${s.got ? gl('check', 26, person(s.by).ink, 3.4) : ''}</span><b>${esc(s.title)}</b>${s.qty && s.qty !== '1' ? `<span class="qty">${esc(s.qty)}</span>` : ''}<span class="by">${esc(person(s.by).name)}</span>`, 'li' + (s.got ? ' done' : ''), { id: s.id }).replace('class="li', `style="--pc:${pc(s.by)}" class="li`)}${ui.edit ? xBtn('delShop', { id: s.id }) : ''}</div>`).join('');
+  const rows = items.map((s) => `<div class="lrow">${btn('tickShop', `<span class="box${s.got ? ' y' : ''}">${s.got ? gl('check', 26, person(s.by).ink, 3.4) : ''}</span>${s.pinned ? `<span class="spin">${gl('pin', 24, '#a16207', 2.6)}</span>` : ''}<b>${esc(s.title)}</b>${s.qty && s.qty !== '1' ? `<span class="qty">${esc(s.qty)}</span>` : ''}${s.pinned ? `<span class="every">${esc(lastGotLabel(s))}</span>` : `<span class="by">${esc(person(s.by).name)}</span>`}`, 'li' + (s.got ? ' done' : ''), { id: s.id }).replace('class="li', `style="--pc:${pc(s.by)}" class="li`)}${ui.edit && !s.got ? btn('pinShop', gl('pin', 28, s.pinned ? '#fff' : '#a16207', 2.6), 'pinb' + (s.pinned ? ' on' : ''), { id: s.id }).replace('<button', `<button aria-label="${s.pinned ? 'Unpin' : 'Pin'} ${esc(s.title)}"`) : ''}${ui.edit ? xBtn('delShop', { id: s.id }) : ''}</div>`).join('');
   return header('shopping', 'Shopping', editBtn()) + `<div class="ab">
 <div class="seg">${btn('shopTab', `To get · ${need.length}`, tab === 'need' ? 'on' : '', { v: 'need' })}${btn('shopTab', `Got it · ${got.length}`, tab === 'got' ? 'on' : '', { v: 'got' })}</div>
 ${rows || `<div class="empty">${gl('shopping', 80, 'var(--u)', 1.6)}${tab === 'need' ? 'The list is empty.' : 'Nothing ticked yet.'}</div>`}
@@ -724,7 +726,7 @@ const A = {
   caps: () => { if (!ui.sheet.num) { ui.sheet.caps = !ui.sheet.caps; renderLayer(); } },
   num: () => { ui.sheet.num = !ui.sheet.num; renderLayer(); },
   sugPick: (d) => { const s = ui.sheet; s.text = d.v; A.textDone(); },
-  textDone: () => { const s = ui.sheet; const t = s.text.trim(); if (!t && !s.allowEmpty) return; ui.sheet = null; s.onDone(t); renderLayer(); },
+  textDone: () => { const s = ui.sheet; const t = s.text.trim(); if (!t && !s.allowEmpty) return; ui.sheet = null; s.onDone(t, s); renderLayer(); },
 
   /* calendar */
   calWeek: (d) => { ui.cal.offset = Number(d.d) === 0 ? 0 : ui.cal.offset + Number(d.d); render(); },
@@ -775,9 +777,21 @@ const A = {
 
   /* shopping */
   shopTab: (d) => { ui.shopTab = d.v; render(); },
-  addShop: () => openText({ title: 'Add to shopping', placeholder: 'Milk, eggs…', go: 'Add', suggest: (t) => uniq(S.shopping.map((s) => s.title)).filter((x) => !t || x.toLowerCase().startsWith(t.toLowerCase())).filter((x) => !S.shopping.some((s) => !s.got && s.title === x)),
-    onDone: (title) => needPerson(`Who's adding ${title}?`, (by) => addShopItem(title, by)) }),
-  tickShop: async (d) => { const s = S.shopping.find((x) => x.id === d.id); await patch('shopping', s.id, { got: !s.got }); if (!s.got) toast(`Got ${s.title}`, () => patch('shopping', s.id, { got: false })); },
+  addShop: () => openText({ title: 'Add to shopping', placeholder: 'Milk, eggs…', go: 'Add', pin: false,
+    extra: () => `<div class="chips pinrow">${btn('shopPinNew', gl('pin', 24, ui.sheet.pin ? '#fff' : '#a16207', 2.6) + 'Every time', 'pill' + (ui.sheet.pin ? ' on' : ''))}<span class="sm">${ui.sheet.pin ? 'Pinned: stays on the list after it is ticked' : 'Pin it to buy it every trip'}</span></div>`,
+    suggest: (t) => uniq(S.shopping.map((s) => s.title)).filter((x) => !t || x.toLowerCase().startsWith(t.toLowerCase())).filter((x) => !S.shopping.some((s) => !s.got && s.title === x)),
+    onDone: (title, sh) => needPerson(`Who's adding ${title}?`, (by) => addShopItem(title, by, !!sh.pin)) }),
+  shopPinNew: () => { ui.sheet.pin = !ui.sheet.pin; renderLayer(); },
+  tickShop: async (d) => {
+    const s = S.shopping.find((x) => x.id === d.id);
+    if (s.pinned && !s.got) { // bought this trip, but it stays on the list for next time
+      const was = { lastGot: s.lastGot || null, qty: s.qty };
+      await patch('shopping', s.id, { lastGot: new Date().toISOString(), qty: '1' });
+      return toast(`Got ${s.title}. It stays on the list`, () => patch('shopping', s.id, was));
+    }
+    await patch('shopping', s.id, { got: !s.got }); if (!s.got) toast(`Got ${s.title}`, () => patch('shopping', s.id, { got: false }));
+  },
+  pinShop: async (d) => { const s = S.shopping.find((x) => x.id === d.id); await patch('shopping', s.id, { pinned: !s.pinned }); toast(s.pinned ? `${s.title} unpinned` : `${s.title} pinned: on the list every time`, () => patch('shopping', s.id, { pinned: !!s.pinned })); },
   delShop: async (d) => { const s = S.shopping.find((x) => x.id === d.id); await remove('shopping', d.id); toast(`Removed ${s.title}`, () => patch('shopping', d.id, { deleted: false })); },
   clearGot: () => { ui.sheet = { type: 'confirm', title: 'Clear all ticked items?', yes: 'Clear them', then: async () => { const got = S.shopping.filter((s) => s.got); for (const s of got) await api('DELETE', `/api/c/shopping/${s.id}`); await load(); toast(`Cleared ${got.length} items`, async () => { for (const s of got) await api('PATCH', `/api/c/shopping/${s.id}`, { deleted: false }); await load(); }); } }; renderLayer(); },
   confirmYes: () => { const f = ui.sheet.then; ui.sheet = null; renderLayer(); f(); },
@@ -885,13 +899,19 @@ const A = {
   wake: () => stopSaver(),
 };
 const uniq = (a) => [...new Set(a.filter(Boolean))];
-async function addShopItem(title, by) {
+function lastGotLabel(s) {
+  if (!s.lastGot) return 'Every time';
+  const d = new Date(s.lastGot); const days = Math.round((fromKey(todayKey()) - fromKey(key(d))) / 864e5);
+  return days === 0 ? 'Got today' : days === 1 ? 'Got yesterday' : days < 7 ? `Got ${DAYS[d.getDay()]}` : 'Every time';
+}
+async function addShopItem(title, by, pinned = false) {
   const ex = S.shopping.find((s) => !s.got && s.title.toLowerCase() === title.toLowerCase());
+  if (ex && pinned && !ex.pinned) { await patch('shopping', ex.id, { pinned: true }); return toast(`${ex.title} pinned: on the list every time`, () => patch('shopping', ex.id, { pinned: false })); }
   if (ex) { const q = String((parseInt(ex.qty, 10) || 1) + 1); await patch('shopping', ex.id, { qty: q }); return toast(`${ex.title} × ${q}`, () => patch('shopping', ex.id, { qty: ex.qty })); }
   const old = S.shopping.find((s) => s.got && s.title.toLowerCase() === title.toLowerCase());
-  if (old) { await patch('shopping', old.id, { got: false, by, qty: '1' }); return toast(`${title} added for ${person(by).name}`, () => patch('shopping', old.id, { got: true })); }
-  const r = await create('shopping', { title, qty: '1', by, got: false });
-  toast(`${title} added for ${person(by).name}`, () => remove('shopping', r.id));
+  if (old) { await patch('shopping', old.id, { got: false, by, qty: '1', pinned }); return toast(`${title} added for ${person(by).name}`, () => patch('shopping', old.id, { got: true, pinned: !!old.pinned })); }
+  const r = await create('shopping', { title, qty: '1', by, got: false, pinned });
+  toast(pinned ? `${title} pinned for ${person(by).name}` : `${title} added for ${person(by).name}`, () => remove('shopping', r.id));
 }
 async function setDinner(k, title, recipeId) {
   const old = S.dinners.filter((x) => x.date === k);

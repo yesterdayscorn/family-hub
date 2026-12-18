@@ -297,3 +297,11 @@ h1,h2,h3,h4,p{margin:0}
 .kidone{display:flex;align-items:center;gap:16px;background:#fff;border-radius:24px;padding:12px 20px}
 .kidone b{flex:1;font-size:30px;font-weight:900}
 .kidone .sm{font-size:22px;font-weight:800}
+/* 0.0.6 pinned (every time) shopping items */
+.spin{display:grid;place-items:center;flex:none;margin-left:-6px}
+.every{font-size:18px;font-weight:800;color:#a16207;flex:none}
+.pinb{width:56px;height:56px;border-radius:16px;background:#fef3c7;display:grid;place-items:center;flex:none}
+.pinb.on{background:#ca8a04}
+.lrow>.pinb{flex:none}
+.pinrow{align-items:center;margin:4px 0 10px}
+.pinrow .pill.on{background:#ca8a04;color:#fff}
