@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { openStore, COLLECTIONS } from './store.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = '0.0.7';
+const VERSION = '0.0.8';
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || '0.0.0.0';
 const DATA_DIR = process.env.DATA_DIR || path.join(os.homedir(), 'familyhub', 'data');
@@ -181,7 +181,9 @@ const server = http.createServer(async (req, res) => {
       return serveFile(res, photoRoot, p.slice('/photos/'.length), true);
     }
     if (p === '/api/health') return send(res, 200, { ok: true, version: VERSION, uptime: process.uptime(), photos: photos.length });
-    if (req.method === 'GET') return serveFile(res, WEB_DIR, p === '/' ? 'index.html' : p === '/phone' ? 'phone.html' : p.slice(1), false);
+    // 0.0.8: phones use the full app at /. Icons saved from 0.0.7 still point here.
+    if (p === '/phone') { res.writeHead(302, { Location: '/', 'Cache-Control': 'no-store' }); return res.end(); }
+    if (req.method === 'GET') return serveFile(res, WEB_DIR, p === '/' ? 'index.html' : p.slice(1), false);
     return send(res, 404, { error: 'not found' });
   } catch (err) {
     console.error(err);

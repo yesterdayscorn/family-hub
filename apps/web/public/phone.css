@@ -1,55 +1,105 @@
-/* Family Hub OS 0.0.7: phone view of To-dos and Shopping (opened over Tailscale). Bloom colours. */
-@font-face{font-family:Nunito;font-style:normal;font-weight:600 900;font-display:swap;src:url(fonts/nunito-latin.woff2) format('woff2')}
-:root{--g:linear-gradient(135deg,#14b8a6,#9333ea 40%,#a78bfa 70%,#f472b6);--ink:#1f1633;--mut:#5b4d78;--bg:#f3ecfd;--u:#9333ea}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:700 17px/1.35 Nunito,system-ui,sans-serif}
-button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:inherit}
-header{position:sticky;top:0;z-index:5;background:#fff;padding:calc(env(safe-area-inset-top) + 10px) 16px 0;box-shadow:0 2px 0 rgba(0,0,0,.04)}
-header::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--g)}
-.top{display:flex;align-items:center;gap:10px;padding:6px 0 10px}
-h1{margin:0;font-size:24px;font-weight:900;flex:1}
-.me{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 6px;border-radius:99px;background:var(--bg);font-weight:900;font-size:15px}
-.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--pc);color:var(--pi);font-size:14px;font-weight:900;flex:none}
-nav{display:flex;gap:4px;background:var(--bg);border-radius:99px;padding:4px;margin-bottom:10px}
-nav button{flex:1;height:42px;border-radius:99px;text-align:center;font-weight:900;font-size:16px}
-nav button.on{background:var(--u);color:#fff}
-nav i{font-style:normal;font-size:13px;background:rgba(147,51,234,.14);border-radius:99px;padding:1px 8px;margin-left:4px}
-nav button.on i{background:rgba(255,255,255,.25)}
-nav i:empty{display:none}
-main{padding:12px 16px calc(env(safe-area-inset-bottom) + 100px);display:flex;flex-direction:column;gap:8px;max-width:640px;margin:0 auto}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
-.chip{flex:none;height:36px;padding:0 14px;border-radius:99px;background:#fff;font-size:14px;font-weight:900;display:flex;align-items:center;gap:6px;box-shadow:inset 0 0 0 2px #e4dcf3}
-.chip.on{background:var(--u);color:#fff;box-shadow:none}
-.chip .d{width:10px;height:10px;border-radius:50%;background:var(--pc)}
-h2{margin:10px 2px 0;font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#6b5b8a}
-.row{display:flex;align-items:center;gap:4px;background:#fff;border-radius:16px;border-left:7px solid var(--pc);box-shadow:0 3px 10px rgba(60,20,120,.05);min-height:56px}
-.tick{flex:1;display:flex;align-items:center;gap:12px;padding:10px 12px;min-height:56px;min-width:0}
-.box{width:28px;height:28px;border-radius:9px;border:3px solid var(--pc);flex:none;display:grid;place-items:center}
-.done .box{background:var(--pc)}
-.tx{flex:1;min-width:0}
-.tx b{display:block;font-weight:800;overflow-wrap:anywhere}
-.done .tx b{text-decoration:line-through;opacity:.5}
-.tx small{display:block;font-size:13px;font-weight:800;color:color-mix(in srgb,var(--pc) 60%,#000)}
-.tag{flex:none;font-size:12px;font-weight:900;padding:3px 9px;border-radius:99px;background:var(--bg);color:#6b21a8}
-.tag.late{background:#fee2e2;color:#b91c1c}
-.tag.pin{background:#fef3c7;color:#92400e}
-.x{width:44px;height:56px;display:grid;place-items:center;color:#8b7da6;flex:none}
-.empty{text-align:center;color:var(--mut);padding:48px 12px;font-weight:800}
-.seg{display:flex;gap:6px}
-.add{position:fixed;right:20px;bottom:calc(env(safe-area-inset-bottom) + 20px);width:64px;height:64px;border-radius:50%;background:var(--g);display:grid;place-items:center;box-shadow:0 10px 24px rgba(147,51,234,.35);z-index:6}
-.scrim{position:fixed;inset:0;background:rgba(31,22,51,.45);z-index:10}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;background:#fff;border-radius:26px 26px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);display:flex;flex-direction:column;gap:12px;max-width:640px;margin:0 auto}
-.sheet h3{margin:0;font-size:20px;font-weight:900}
-.sheet input{font:800 18px Nunito,system-ui,sans-serif;height:52px;border-radius:14px;border:2px solid #e4dcf3;padding:0 14px;background:var(--bg);color:var(--ink);width:100%}
-.sheet input:focus{outline:none;border-color:var(--u)}
-.sheet .lbl{font-size:13px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#6b5b8a;margin-bottom:-4px}
-.go{height:52px;border-radius:16px;background:var(--g);color:#fff;font-weight:900;font-size:18px;text-align:center}
-.go[disabled]{opacity:.4}
-.ghost{height:46px;border-radius:14px;text-align:center;font-weight:900;color:var(--mut)}
-.toast{position:fixed;left:16px;right:96px;bottom:calc(env(safe-area-inset-bottom) + 24px);z-index:9;background:#1f1633;color:#fff;border-radius:16px;min-height:56px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:10px;font-weight:800;font-size:15px;box-shadow:0 10px 24px rgba(20,8,40,.3)}
-.toast span{flex:1}
-.toast button{background:#fff;color:#1f1633;border-radius:12px;padding:0 14px;height:40px;font-weight:900}
-.off{position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top) + 120px);z-index:8;background:#b91c1c;color:#fff;border-radius:14px;padding:12px 16px;font-weight:900;text-align:center}
-.whog{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-.whog button{display:flex;align-items:center;gap:10px;height:56px;border-radius:16px;background:var(--bg);padding:0 12px;font-weight:900}
-.whog .av{width:36px;height:36px}
+/* Family Hub OS 0.0.8: the fridge app rearranged for a phone. index.html adds .phone and lays the
+   page out 520 px wide, so sizes here are about 3/4 of that on a real phone. The fridge never uses this file. */
+.phone,.phone body{overscroll-behavior:none;background:#fff}
+.phone body{position:fixed;inset:0;display:block}
+.phone #scr{position:absolute;inset:0;width:auto;height:auto}
+.phone .ab,.phone .home,.phone .sheet{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.phone .ab>*{flex-shrink:0}
+.phone .bl{display:none}
+.phone .ah{gap:10px;padding:calc(env(safe-area-inset-top) + 16px) 20px 14px}
+.phone .ah .sq{display:none}
+.phone .ah h2{font-size:30px}
+.phone .ah .back,.phone .ah .pill.on:has(.bl){width:60px;padding:0;justify-content:center;height:60px}
+.phone .ah .pill{height:60px;max-width:170px;overflow:hidden}
+.phone .ab{padding:18px 20px calc(env(safe-area-inset-bottom) + 28px)}
+
+/* names wrap instead of being cut off */
+.phone .li b,.phone .tk .t,.phone .dl2 b,.phone .rc b,.phone .tea .tn b,.phone .toast span.t{white-space:normal;overflow-wrap:anywhere}
+.phone .li{padding:10px 16px;gap:6px 12px;flex-wrap:wrap}
+.phone .li b{flex-basis:230px}
+.phone .li .box~.tag{margin-left:54px}
+.phone .ab>div>.big,.phone .ab>div>.ghost{font-size:21px;gap:8px}
+.phone .ab>div>.big:only-child,.phone .ab>div>.ghost+.big{font-size:26px}
+.phone .dl2 .d{width:86px;white-space:nowrap}
+.phone .name button{text-align:center}
+.phone .tk{height:auto;min-height:60px;padding:6px 0}
+.phone .pg{width:60px}
+.phone .flt{gap:12px;height:auto;min-height:64px;flex-wrap:wrap}
+
+/* home */
+.phone .home{padding:calc(env(safe-area-inset-top) + 40px) 20px calc(env(safe-area-inset-bottom) + 20px)}
+.phone .ver{top:calc(env(safe-area-inset-top) + 10px)}
+.phone .tchip{left:20px;top:calc(env(safe-area-inset-top) + 8px)}
+.phone .top{height:auto;gap:12px}
+.phone .clock{font-size:80px;letter-spacing:-2px;white-space:nowrap}
+.phone .clock small{font-size:24px;margin-left:5px}
+.phone .date{font-size:22px;margin-top:4px}
+.phone .wx{width:220px;padding:14px 16px;gap:10px;border-radius:24px;flex:none}
+.phone .wx b{font-size:40px}
+.phone .wx .f{font-size:16px}
+.phone .wx p{font-size:17px}
+.phone .people{height:auto;margin-top:20px}
+.phone .pp{width:92px;font-size:18px}
+.phone .pp .av{width:68px!important;height:68px!important;font-size:27px!important}
+.phone .today{height:auto;min-height:200px;padding:16px 20px;margin-top:18px}
+.phone .row .tm{width:104px}
+.phone .mini{grid-template-columns:1fr 1fr;height:auto}
+.phone .mini .cd{grid-column:1/-1;min-height:96px}
+.phone .mini .dogt{min-height:90px}
+.phone .grid{margin-top:20px;gap:16px 0}
+.phone .app{font-size:19px;text-align:center}
+.phone .app .sq{width:84px!important;height:84px!important}
+.phone .dock{position:static;margin-top:20px}
+.phone .dock .app{font-size:19px}
+
+/* apps */
+.phone .day{gap:12px;padding:10px 14px}
+.phone .day .dl{width:64px}
+.phone .ev{height:auto;min-height:44px;white-space:normal;padding:6px 12px}
+.phone .tk2{grid-template-columns:1fr}
+.phone .stars{flex-wrap:wrap}
+.phone .board{gap:16px}
+.phone .nt{padding:16px;height:auto;min-height:220px}
+.phone .nt p{font-size:23px}
+.phone .hero{padding:20px 22px}
+.phone .cdl{gap:12px;padding:12px 16px}
+.phone .cdl .n{width:84px;font-size:42px}
+.phone .teas{grid-template-columns:1fr}
+.phone .hrs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.phone .tmr{gap:16px;padding:16px}
+.phone .tmr .rg{width:96px;height:96px}
+.phone .tmr .rg span{width:74px;height:74px}
+.phone .tmr b{font-size:56px}
+.phone .meal{padding:20px 12px}
+.phone .meal b{font-size:32px}
+.phone .sr{padding:10px 0}
+.phone .sr .v{text-align:right}
+
+/* sheets */
+.phone .sheet{max-height:calc(100% - env(safe-area-inset-top) - 30px);padding:20px 20px calc(env(safe-area-inset-bottom) + 24px)}
+.phone .sheet>*{flex-shrink:0}
+.phone .sheet h3{font-size:30px;overflow-wrap:anywhere}
+.phone .whog{gap:8px}
+.phone .whog button{font-size:19px}
+.phone .whog .av{width:84px!important;height:84px!important;font-size:32px!important}
+.phone .tsteps{gap:8px!important;flex-wrap:wrap}
+.phone .step b{min-width:70px;font-size:50px}
+.phone .icpick{grid-template-columns:repeat(5,minmax(0,1fr))}
+.phone .sug{grid-template-columns:repeat(2,minmax(0,1fr))}
+.phone .sheet.txt{top:0;bottom:auto;border-radius:0 0 36px 36px;padding:calc(env(safe-area-inset-top) + 18px) 20px 24px}
+.phone #ptext{font:800 28px Nunito,system-ui,sans-serif;color:#1f1633;width:100%;border:3px solid transparent;border-radius:22px;outline:none;resize:none;-webkit-appearance:none;user-select:text;-webkit-user-select:text}
+.phone #ptext:focus{border-color:var(--u)}
+.phone #pextra:empty,.phone #psug:empty{display:none}
+.phone .toast{left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 20px);height:auto;min-height:80px;padding:8px 10px 8px 16px;font-size:22px}
+.phone .toast[style]{top:calc(env(safe-area-inset-top) + 14px)!important}
+
+/* slideshow, timer done */
+.phone .saver .t{left:28px;top:calc(env(safe-area-inset-top) + 56px)}
+.phone .saver .t b{font-size:112px}
+.phone .saver .t span{font-size:26px}
+.phone .saver .cdb{top:calc(env(safe-area-inset-top) + 66px);right:16px;max-width:190px;padding:12px 14px;gap:10px;font-size:17px}
+.phone .notif:nth-child(5){display:none}
+.phone .notifs{left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 64px)}
+.phone .saver .tap{bottom:calc(env(safe-area-inset-bottom) + 18px)}
+.phone .alarm{padding:30px}
+.phone .alarm p{font-size:56px!important}

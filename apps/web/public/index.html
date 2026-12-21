@@ -3,12 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Family Hub">
+<link rel="apple-touch-icon" href="/phone-icon.png">
+<link rel="icon" href="/phone-icon.png">
 <title>Salois Family Hub</title>
 <script>
-  // 0.0.7: phones (opened over Tailscale) get the phone view. The fridge screen is 800 px wide, so it never matches.
-  if (matchMedia('(max-width: 600px)').matches && !/[?&]full\b/.test(location.search)) location.replace('/phone');
+  // 0.0.8: phones get the same app laid out 520 px wide, and the browser scales that to the phone.
+  // Goes by the size of the screen, not the window, so the 800 px fridge screen never matches.
+  if (Math.min(screen.width, screen.height) <= 600) {
+    document.documentElement.classList.add('phone');
+    document.querySelector('meta[name=viewport]').content = 'width=520,user-scalable=no,viewport-fit=cover';
+  }
 </script>
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="phone.css">
 </head>
 <body>
 <div id="scr"><div id="view"></div><div id="layer"></div></div>
