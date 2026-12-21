@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Salois Family Hub</title>
+<script>
+  // 0.0.7: phones (opened over Tailscale) get the phone view. The fridge screen is 800 px wide, so it never matches.
+  if (matchMedia('(max-width: 600px)').matches && !/[?&]full\b/.test(location.search)) location.replace('/phone');
+</script>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>

@@ -1,4 +1,4 @@
-/* Family Hub OS 0.0.6 (started as 0.0.1 "Functional Test - Bloom").
+/* Family Hub OS 0.0.7 (started as 0.0.1 "Functional Test - Bloom").
    One page, tap-only, built for the 800 x 1280 portrait fridge screen.
    Everything is saved on the Pi through the small API in apps/server. */
 'use strict';

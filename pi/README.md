@@ -17,3 +17,13 @@ Raspberry Pi setup for the Fridge Hub (Pi 3 B+, Raspberry Pi OS Lite, cage + Chr
 - `kiosk.md`: how the kiosk opens the app.
 
 Logs: `journalctl -u familyhub -f`.
+
+## Phone access over Tailscale (0.0.7)
+
+The Hub is reachable from any device signed into the same Tailscale account. Phones get a phone-sized To-dos and Shopping view at `/phone` (a narrow screen opening `/` is sent there automatically; add `?full` to see the fridge layout). It uses the same server and data as the fridge, so changes show on both within a second.
+
+1. Install Tailscale on the phone and sign in with the same account as the Pi.
+2. Open `http://fridgehub:8080` (or `http://<pi tailscale ip>:8080`) in Safari.
+3. Share > Add to Home Screen.
+
+Optional private HTTPS (`https://fridgehub.<tailnet>.ts.net`): `sudo tailscale serve --bg 8080`. Do not use Tailscale Funnel: it would put the Hub on the public internet. The Hub has no login, so anyone on the home Wi-Fi or the tailnet can edit it.
