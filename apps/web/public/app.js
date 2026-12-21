@@ -1,5 +1,7 @@
-/* Family Hub OS 0.0.7 (started as 0.0.1 "Functional Test - Bloom").
+/* Family Hub OS 0.0.8 (started as 0.0.1 "Functional Test - Bloom").
    One page, tap-only, built for the 800 x 1280 portrait fridge screen.
+   Phones (0.0.8) run this same page: index.html adds the class "phone" and phone.css
+   rearranges it. PHONE below covers the few things that behave differently there.
    Everything is saved on the Pi through the small API in apps/server. */
 'use strict';
 
@@ -7,6 +9,7 @@
 const scr = document.getElementById('scr');
 const viewEl = document.getElementById('view');
 const layerEl = document.getElementById('layer');
+const PHONE = document.documentElement.classList.contains('phone');
 const FAMILY = { id: 'family', name: 'Family', colour: '#9333ea', ink: '#ffffff' };
 const GRAD = 'linear-gradient(135deg,#14b8a6,#9333ea 40%,#a78bfa 70%,#f472b6)';
 const PAL = ['#14b8a6', '#9333ea', '#a78bfa', '#f472b6'];
@@ -130,8 +133,10 @@ const remove = async (c, id) => { await api('DELETE', `/api/c/${c}/${id}`); awai
 async function load() { S = await api('GET', '/api/state'); render(); }
 async function loadWeather() { try { W = await api('GET', '/api/weather'); } catch { /* keep last */ } render(); }
 async function loadPhotos() { try { photos = (await api('GET', '/api/photos')).photos; } catch { photos = []; } }
+let es = null;
 function live() {
-  const es = new EventSource('/api/live');
+  if (es) es.close();
+  es = new EventSource('/api/live');
   let t = null;
   es.onmessage = (m) => { const k = JSON.parse(m.data).kind; clearTimeout(t); t = setTimeout(() => (k === 'weather' ? loadWeather() : load()), 120); };
 }
@@ -155,12 +160,13 @@ function av(pid, size = 84, on = false, fs) {
 const dots = (ids) => (ids || []).map((x) => `<span class="dot" style="--pc:${pc(x)}"></span>`).join('');
 const btn = (act, inner, cls = '', args = {}) => `<button type="button" class="${cls}" data-a="${act}"${Object.entries(args).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}>${inner}</button>`;
 function header(app, title, extra = '', back = 'home', backLabel = 'Home') {
-  return `<div class="ah">${btn('go', gl('left', 26, 'currentColor', 3) + backLabel, 'back', { v: back })}${ic(app, 64)}<h2>${esc(title || APPS[app][0])}</h2>${extra}${btn('go', av(ui.who, 64), '', { v: 'home' })}</div>`;
+  return `<div class="ah">${btn('go', gl('left', 26, 'currentColor', 3) + `<span class="bl">${backLabel}</span>`, 'back', { v: back })}${ic(app, 64)}<h2>${esc(title || APPS[app][0])}</h2>${extra}${btn('go', av(ui.who, 64), '', { v: 'home' })}</div>`;
 }
-const addBtn = (act, label = 'Add') => btn(act, gl('plus', 26, 'currentColor', 3) + label, 'pill on');
+const addBtn = (act, label = 'Add') => btn(act, gl('plus', 26, 'currentColor', 3) + `<span class="bl">${label}</span>`, 'pill on');
 const editBtn = () => btn('toggleEdit', ui.edit ? 'Done' : gl('trash', 28, 'currentColor', 2.4), 'pill' + (ui.edit ? ' on' : ''), {}).replace('class="pill', `aria-label="Delete items" style="${ui.edit ? '' : 'width:64px;padding:0;justify-content:center'}" class="pill`);
 const xBtn = (act, args) => btn(act, gl('trash', 28, '#b91c1c', 2.4), 'x', args);
 function paged(list, per, k) {
+  if (PHONE && k !== 'photos') per = Math.max(1, list.length); // phones scroll instead of turning pages
   const pages = Math.max(1, Math.ceil(list.length / per));
   const pg = Math.min(ui.page[k] || 0, pages - 1);
   return { items: list.slice(pg * per, pg * per + per), pager: pages > 1 ? `<div class="pager">${btn('page', gl('up', 34, 'currentColor', 3), 'pg', { k, d: -1 })}Page ${pg + 1} of ${pages}${btn('page', gl('down', 34, 'currentColor', 3), 'pg', { k, d: 1 })}</div>` : '' };
@@ -183,7 +189,7 @@ function needPerson(title, then) {
   ui.sheet = { type: 'who', title };
   renderLayer();
 }
-function setWho(id) { ui.who = id; ui.whoAt = Date.now(); applyTheme(); }
+function setWho(id) { ui.who = id; ui.whoAt = Date.now(); if (PHONE) localStorage.setItem('fh.who', id); applyTheme(); }
 
 /* ================= text entry (on-screen keyboard) ================= */
 function openText(o) {
@@ -198,12 +204,33 @@ function keyboard(go) {
 <div class="kr">${btn('caps', s.num ? '' : gl('up', 26, 'currentColor', 3), 'k d' + (s.caps ? ' go' : ''), {}).replace('class="k d', 'style="flex-basis:100px" class="k d')}${[...rows[2]].map(k).join('')}${btn('bksp', gl('left', 26, 'currentColor', 3), 'k d').replace('class="k d"', 'style="flex-basis:100px" class="k d"')}</div>
 <div class="kr">${btn('num', s.num ? 'ABC' : '123', 'k d').replace('class="k d"', 'style="flex-basis:110px" class="k d"')}${btn('key', '', 'k w', { c: ' ' })}${btn('textDone', esc(go || 'Done'), 'k go').replace('class="k go"', 'style="flex-basis:170px" class="k go"')}</div></div>`;
 }
-function textSheet() {
+const sugHTML = (s) => { const x = (s.suggest ? s.suggest(s.text) : []).slice(0, 6); return x.length ? `<p class="eyebrow">Tap one, or keep typing</p><div class="sug">${x.map((t) => btn('sugPick', gl('plus', 22, 'var(--u)', 3) + esc(t), '', { v: t })).join('')}</div>` : ''; };
+// Phones type with their own keyboard. The sheet sits at the top so that keyboard never covers it.
+function phoneTextSheet() {
   const s = ui.sheet;
-  const sug = (s.suggest ? s.suggest(s.text) : []).slice(0, 6);
+  const attrs = `id="ptext" class="field" placeholder="${esc(s.placeholder || '')}" maxlength="${s.max || 200}" autocapitalize="sentences" autocomplete="off" enterkeyhint="done" aria-label="${esc(s.title)}"`;
+  return `<div class="sheet txt"><div class="shd"><h3>${esc(s.title)}</h3>${btn('closeSheet', 'Cancel', 'pill')}</div>
+${s.max ? `<textarea ${attrs} rows="3">${esc(s.text)}</textarea><span class="sm" id="pcount">${s.text.length} / ${s.max}</span>` : `<input ${attrs} value="${esc(s.text)}">`}
+<div id="pextra">${s.extra ? s.extra() : ''}</div>${btn('textDone', esc(s.go || 'Done'), 'big')}<div id="psug">${sugHTML(s)}</div></div>`;
+}
+let textShown = null;
+// Redraws around the text box, never the box itself: replacing it would close the phone's keyboard.
+function refreshPhoneText() {
+  const s = ui.sheet;
+  document.getElementById('psug').innerHTML = sugHTML(s);
+  document.getElementById('pextra').innerHTML = s.extra ? s.extra() : '';
+  const c = document.getElementById('pcount'); if (c) c.textContent = `${s.text.length} / ${s.max}`;
+  layerEl.querySelector('.toast')?.remove();
+  if (ui.toast) layerEl.insertAdjacentHTML('beforeend', toastHTML());
+}
+layerEl.addEventListener('input', (e) => { if (e.target.id !== 'ptext') return; ui.sheet.text = e.target.value; refreshPhoneText(); });
+layerEl.addEventListener('keydown', (e) => { if (e.target.id === 'ptext' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); A.textDone(); } });
+function textSheet() {
+  if (PHONE) return phoneTextSheet();
+  const s = ui.sheet;
   return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>${esc(s.title)}</h3>${s.max ? `<span class="sm">${s.text.length} / ${s.max}</span>` : btn('closeSheet', 'Cancel', 'pill')}</div>
 <div class="field">${s.text ? esc(s.text) : `<span class="ph">${esc(s.placeholder || '')}</span>`}<span class="caret"></span></div>
-${sug.length ? `<p class="eyebrow">Tap one, or keep typing</p><div class="sug">${sug.map((x) => btn('sugPick', gl('plus', 22, 'var(--u)', 3) + esc(x), '', { v: x })).join('')}</div>` : ''}
+${sugHTML(s)}
 ${s.extra ? s.extra() : ''}${keyboard(s.go)}</div>`;
 }
 
@@ -495,7 +522,7 @@ V.photos = () => {
   const { items, pager } = paged(photos, 6, 'photos');
   return header('photos', 'Photos') + `<div class="ab">
 <div style="display:flex;gap:14px">${btn('startSaver', gl('play', 30, '#fff', 2.6) + 'Play slideshow', 'big').replace('class="big"', 'class="big" style="flex:1.4"')}${btn('rescan', gl('refresh', 28, 'currentColor') + 'Look for new', 'ghost', {}).replace('class="ghost"', 'class="ghost" style="height:88px"')}</div>
-<p class="sm">${photos.length ? `${photos.length} photos in the slideshow. It starts by itself after ${S.settings.screensaverMinutes} minutes without a tap.` : 'No photos found on the Pi yet.'}</p>
+<p class="sm">${photos.length ? `${photos.length} photos in the slideshow. ${PHONE ? 'On the fridge it' : 'It'} starts by itself after ${S.settings.screensaverMinutes} minutes without a tap.` : 'No photos found on the Pi yet.'}</p>
 <div class="pgrid">${items.map((u) => `<div class="pt"><img src="${esc(u)}" loading="lazy" alt=""></div>`).join('')}</div>${pager}</div>`;
 };
 
@@ -517,7 +544,7 @@ V.meds = () => header('meds', 'Meds') + `<div class="ab"><div class="empty" styl
 /* ================= sheets ================= */
 const SHEETS = {};
 SHEETS.who = () => `<div class="sheet"><span class="grab"></span><h3 style="text-align:center">${esc(ui.sheet.title || "Who's this?")}</h3>
-<p class="sm" style="text-align:center">Tap your face. You'll stay picked for 2 minutes.</p>
+<p class="sm" style="text-align:center">Tap your face. ${PHONE ? "You'll stay picked on this phone." : "You'll stay picked for 2 minutes."}</p>
 <div class="whog">${S.people.map((p) => btn('whoPick', `${av(p.id, 120)}<span>${esc(p.name)}</span>`, '', { id: p.id })).join('')}</div>${btn('closeSheet', 'Cancel', 'ghost').replace('class="ghost"', 'class="ghost" style="flex:none"')}</div>`;
 SHEETS.text = textSheet;
 SHEETS.event = () => {
@@ -529,7 +556,7 @@ SHEETS.event = () => {
 ${btn('eventTitle', `${esc(s.title)} <span class="sm" style="margin-left:auto">Change</span>`, 'field')}
 <p class="eyebrow">Who</p><div class="flt" style="gap:22px">${btn('sheetWho', av('family', 72, !s.who.length), '', { id: 'family' })}${S.people.map((p) => btn('sheetWho', av(p.id, 72, s.who.includes(p.id)), '', { id: p.id })).join('')}<span class="sm">Tap more than one</span></div>
 <p class="eyebrow">Day</p><div class="chips">${dayChips}${s.date > key(addDays(fromKey(tk), 6)) ? `<span class="pill on">${DAYS[fromKey(s.date).getDay()]} ${MONTHS[fromKey(s.date).getMonth()].slice(0, 3)} ${fromKey(s.date).getDate()}</span>` : ''}${btn('dateJump', gl('right', 22, 'currentColor', 3) + 'Later', 'pill')}</div>
-<p class="eyebrow">Time</p><div style="display:flex;align-items:center;gap:22px">${s.time ? step('h', 1, h % 12 || 12) + '<b style="font-size:56px">:</b>' + step('m', 1, pad(m)) + step('ap', 1, h >= 12 ? 'PM' : 'AM') : '<p class="h3" style="flex:1">All day</p>'}
+<p class="eyebrow">Time</p><div class="tsteps" style="display:flex;align-items:center;gap:22px">${s.time ? step('h', 1, h % 12 || 12) + '<b style="font-size:56px">:</b>' + step('m', 1, pad(m)) + step('ap', 1, h >= 12 ? 'PM' : 'AM') : '<p class="h3" style="flex:1">All day</p>'}
 <div style="display:flex;flex-direction:column;gap:12px;margin-left:auto">${btn('sheetSet', 'All day', 'pill' + (s.time ? '' : ' on'), { f: 'allday', v: '1' })}</div></div>
 <p class="eyebrow">Repeat</p><div class="chips">${[['none', 'Never'], ['weekly', 'Every week'], ['biweekly', 'Every 2 weeks'], ['monthly', 'Every month'], ['yearly', 'Every year']].map(([v, l]) => btn('sheetSet', l, 'pill' + (s.repeat === v ? ' on' : ''), { f: 'repeat', v })).join('')}</div>
 ${btn('saveEvent', gl('check', 32, '#fff', 3) + (s.id || s.onlyFrom ? 'Save changes' : 'Save to calendar'), 'big')}</div>`;
@@ -636,7 +663,7 @@ function isNight() {
   return off > on ? hm >= off || hm < on : hm >= off && hm < on;
 }
 function startSaver() {
-  ui.saver = true; ui.sheet = null; ui.view = 'home'; ui.edit = false; setWho('family'); ui.whoAt = 0;
+  ui.saver = true; ui.sheet = null; ui.view = 'home'; ui.edit = false; if (!PHONE) { setWho('family'); ui.whoAt = 0; }
   saverOrder = shuffle(photos); saverIdx = 0;
   render();
   clearInterval(saverTimer);
@@ -671,7 +698,7 @@ function notifications() {
   return out.slice(0, 5);
 }
 function saverHTML() {
-  const night = isNight(); const c = clockNow(); const cd = nextCountdowns()[0];
+  const night = !PHONE && isNight(); const c = clockNow(); const cd = nextCountdowns()[0];
   const first = saverOrder[saverIdx];
   const ns = notifications().map((n) => `<div class="notif"><span class="ni" style="background:${n.col}">${gl(n.icon, 32, '#fff', 2.2)}</span><span class="nb"><small>${esc(n.label)}</small><b>${esc(n.title)}</b>${n.sub ? `<span class="s">${esc(n.sub)}</span>` : ''}</span></div>`).join('');
   return `<div class="saver${night ? ' night' : ''}" data-a="wake">
@@ -682,23 +709,36 @@ ${cd ? `<div class="cdb">${gl('countdowns', 40, '#fff')}<span><b>${cd.days}</b><
 }
 
 /* ================= render ================= */
+let shownView = null; let shownSheet = null;
+const toastHTML = () => `<div class="toast"${ui.sheet ? ' style="top:24px;bottom:auto"' : ''}><span class="ok">${gl('check', 30, '#fff', 3.4)}</span><span class="t">${esc(ui.toast.text)}</span>${ui.toast.undo ? btn('undo', gl('undo', 24, 'currentColor', 2.6) + 'Undo', 'ub') : ''}</div>`;
 function render() {
   if (!S) return;
   applyTheme();
   const v = V[ui.view] || V.home;
+  const top = shownView === ui.view ? viewEl.querySelector('.ab,.home')?.scrollTop : 0;
   viewEl.innerHTML = v();
+  shownView = ui.view;
+  if (top) viewEl.querySelector('.ab,.home').scrollTop = top; // phones scroll: stay put when something changes
   renderLayer();
 }
 function renderLayer() {
   if (!S) return;
+  const ring = S.timers.find((t) => !t.dismissed && t.pausedLeft == null && t.endsAt <= Date.now());
+  if (textShown && textShown === ui.sheet && !ring) return refreshPhoneText();
   let h = '';
   if (ui.sheet && SHEETS[ui.sheet.type]) h += `<div class="scrim" data-a="closeSheet"></div>${SHEETS[ui.sheet.type]()}`;
-  if (ui.toast) h += `<div class="toast"${ui.sheet ? ' style="top:24px;bottom:auto"' : ''}><span class="ok">${gl('check', 30, '#fff', 3.4)}</span><span class="t">${esc(ui.toast.text)}</span>${ui.toast.undo ? btn('undo', gl('undo', 24, 'currentColor', 2.6) + 'Undo', 'ub') : ''}</div>`;
-  const ring = S.timers.find((t) => !t.dismissed && t.pausedLeft == null && t.endsAt <= Date.now());
+  if (ui.toast) h += toastHTML();
   if (ring) h += `<div class="alarm"><p style="font-size:30px;font-weight:900;opacity:.9">${ring.name === 'Timer' ? 'Timer' : esc(ring.name) + ' timer'}</p><div class="bell">${gl('timers', 140, '#fff', 1.6)}</div><p style="font-size:100px;font-weight:900;line-height:1">${esc(ring.name === 'Timer' ? 'Time\'s up!' : ring.name + ' is done!')}</p>
 ${btn('stopTimer', gl('stop', 40, '#1f1633', 3) + 'Stop', 'big', { id: ring.id })}<div style="display:flex;gap:16px;width:100%">${btn('snooze', '+1 min', 'ghost', { id: ring.id, m: 1 })}${btn('snooze', '+5 min', 'ghost', { id: ring.id, m: 5 })}</div></div>`;
   if (ui.saver && !ring) h += saverHTML();
+  const type = ui.sheet ? ui.sheet.type : null;
+  const top = type && type === shownSheet ? layerEl.querySelector('.sheet')?.scrollTop : 0;
   layerEl.innerHTML = h;
+  shownSheet = type;
+  if (top) layerEl.querySelector('.sheet').scrollTop = top;
+  const box = PHONE && !ring ? document.getElementById('ptext') : null;
+  textShown = box ? ui.sheet : null;
+  if (box) { box.focus(); box.setSelectionRange(box.value.length, box.value.length); }
 }
 
 /* ================= actions ================= */
@@ -925,7 +965,7 @@ async function saveSetting(p) { S.settings = await api('PATCH', '/api/settings',
 scr.addEventListener('pointerdown', (e) => {
   lastTouch = Date.now();
   if (ui.who !== 'family') ui.whoAt = Date.now();
-  const r = scr.getBoundingClientRect(); const k = r.width / 800;
+  const r = scr.getBoundingClientRect(); const k = r.width / scr.offsetWidth;
   const x = (e.clientX - r.left) / k; const y = (e.clientY - r.top) / k;
   const rip = document.createElement('span'); rip.className = 'rip'; rip.style.cssText = `left:${x}px;top:${y}px;width:150px;height:150px`;
   scr.appendChild(rip); setTimeout(() => rip.remove(), 420);
@@ -937,9 +977,9 @@ scr.addEventListener('click', (e) => {
   const f = A[el.dataset.a]; if (!f) return;
   Promise.resolve(f({ ...el.dataset })).catch((err) => { console.error(err); toast('Something went wrong. Try again.'); });
 });
-document.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('contextmenu', (e) => { if (e.target.id !== 'ptext') e.preventDefault(); });
 
-function fit() { const k = Math.min(innerWidth / 800, innerHeight / 1280); scr.style.transform = `scale(${k})`; }
+function fit() { if (PHONE) return; const k = Math.min(innerWidth / 800, innerHeight / 1280); scr.style.transform = `scale(${k})`; }
 addEventListener('resize', fit);
 
 /* clock, timers, idle */
@@ -951,15 +991,23 @@ setInterval(() => {
   const ringing = S.timers.some((t) => !t.dismissed && t.pausedLeft == null && t.endsAt <= Date.now());
   if (ringing && !layerEl.querySelector('.alarm')) { if (ui.saver) { ui.saver = false; clearInterval(saverTimer); } renderLayer(); }
   if (n.getMinutes() !== lastMinute) { lastMinute = n.getMinutes(); if (!ui.sheet) render(); else renderLayer(); }
-  if (ui.who !== 'family' && Date.now() - ui.whoAt > 120000 && !ui.sheet) { setWho('family'); ui.whoAt = 0; render(); }
+  if (!PHONE && ui.who !== 'family' && Date.now() - ui.whoAt > 120000 && !ui.sheet) { setWho('family'); ui.whoAt = 0; render(); }
   const idle = Date.now() - lastTouch;
-  if (!ui.saver && !ringing && idle > (S.settings.screensaverMinutes || 2) * 60e3) startSaver();
+  if (!PHONE && !ui.saver && !ringing && idle > (S.settings.screensaverMinutes || 2) * 60e3) startSaver();
 }, 1000);
+
+/* phones pause pages in the background: catch up when the Hub is opened again */
+if (PHONE) document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !S) return;
+  live(); loadWeather();
+  load().catch(() => toast("Can't reach the Hub. Is Tailscale on?"));
+});
 
 /* start */
 fit();
+if (PHONE) ui.who = localStorage.getItem('fh.who') || 'family';
 (async () => {
-  try { await load(); } catch (e) { viewEl.innerHTML = `<div class="empty" style="height:100%">Can't reach the hub server.<br><span class="sm">${esc(e.message)}</span></div>`; setTimeout(() => location.reload(), 10000); return; }
+  try { await load(); } catch (e) { viewEl.innerHTML = `<div class="empty" style="height:100%">Can't reach the hub server.${PHONE ? ' Is Tailscale on?' : ''}<br><span class="sm">${esc(e.message)}</span></div>`; setTimeout(() => location.reload(), 10000); return; }
   live(); loadWeather(); loadPhotos();
   setInterval(loadPhotos, 15 * 60e3); setInterval(loadWeather, 10 * 60e3);
 })();

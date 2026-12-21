@@ -18,9 +18,9 @@ Raspberry Pi setup for the Fridge Hub (Pi 3 B+, Raspberry Pi OS Lite, cage + Chr
 
 Logs: `journalctl -u familyhub -f`.
 
-## Phone access over Tailscale (0.0.7)
+## Phone access over Tailscale
 
-The Hub is reachable from any device signed into the same Tailscale account. Phones get a phone-sized To-dos and Shopping view at `/phone` (a narrow screen opening `/` is sent there automatically; add `?full` to see the fridge layout). It uses the same server and data as the fridge, so changes show on both within a second.
+The Hub is reachable from any device signed into the same Tailscale account. Phones run the same full app as the fridge, rearranged to fit by `phone.css` (0.0.8). It uses the same server and data, so changes show on both within a second. On a phone the screensaver does not start by itself, long lists scroll instead of turning pages, typing uses the phone's keyboard, and the person picked stays picked. `/phone` (0.0.7) now redirects to `/`.
 
 1. Install Tailscale on the phone and sign in with the same account as the Pi.
 2. Open `http://fridgehub:8080` (or `http://<pi tailscale ip>:8080`) in Safari.
