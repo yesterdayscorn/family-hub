@@ -94,11 +94,12 @@
 .phone .toast[style]{top:calc(env(safe-area-inset-top) + 14px)!important}
 
 /* slideshow, timer done */
-.phone .saver .t{left:28px}
+.phone .saver .t{left:28px;top:calc(env(safe-area-inset-top) + 56px)}
 .phone .saver .t b{font-size:112px}
 .phone .saver .t span{font-size:26px}
-.phone .saver .cdb{top:66px;right:16px;max-width:190px;padding:12px 14px;gap:10px;font-size:17px}
+.phone .saver .cdb{top:calc(env(safe-area-inset-top) + 66px);right:16px;max-width:190px;padding:12px 14px;gap:10px;font-size:17px}
 .phone .notif:nth-child(5){display:none}
-.phone .notifs{left:16px;right:16px}
+.phone .notifs{left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 64px)}
+.phone .saver .tap{bottom:calc(env(safe-area-inset-bottom) + 18px)}
 .phone .alarm{padding:30px}
 .phone .alarm p{font-size:56px!important}

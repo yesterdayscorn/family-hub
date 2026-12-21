@@ -662,12 +662,15 @@ function isNight() {
   const n = new Date(); const hm = `${pad(n.getHours())}:${pad(n.getMinutes())}`; const { nightOff: off, nightOn: on } = S.settings;
   return off > on ? hm >= off || hm < on : hm >= off && hm < on;
 }
-function startSaver() {
+// On a phone this is the lock screen: it shows when the Hub is opened, or reopened after 5 minutes away,
+// and never while someone is reading.
+// It keeps one photo there, since the originals are large to load over mobile data. Play slideshow still turns them.
+function startSaver(turn = !PHONE) {
   ui.saver = true; ui.sheet = null; ui.view = 'home'; ui.edit = false; if (!PHONE) { setWho('family'); ui.whoAt = 0; }
   saverOrder = shuffle(photos); saverIdx = 0;
   render();
   clearInterval(saverTimer);
-  saverTimer = setInterval(nextPhoto, 20000);
+  if (turn) saverTimer = setInterval(nextPhoto, 20000);
 }
 function stopSaver() { ui.saver = false; clearInterval(saverTimer); lastTouch = Date.now(); render(); }
 function nextPhoto() {
@@ -705,7 +708,7 @@ function saverHTML() {
 <div class="ph on" style="${first ? `background-image:url('${esc(first)}')` : `background:${GRAD}`}"></div><div class="ph"></div><div class="shade"></div>
 <div class="t"><b data-clock>${c.hm}</b><span>${longDate(new Date())}</span></div>
 ${cd ? `<div class="cdb">${gl('countdowns', 40, '#fff')}<span><b>${cd.days}</b><br>${cd.days === 1 ? 'day' : 'days'} to ${esc(cd.name)}</span></div>` : ''}
-<div class="notifs">${ns}</div><p class="tap">Tap anywhere to wake</p></div>`;
+<div class="notifs">${ns}</div><p class="tap">Tap anywhere to ${PHONE ? 'open' : 'wake'}</p></div>`;
 }
 
 /* ================= render ================= */
@@ -935,7 +938,7 @@ const A = {
   setDog: () => openText({ title: "Dog's name", value: S.settings.dogName === 'Dog' ? '' : S.settings.dogName, go: 'Save', onDone: (t) => saveSetting({ dogName: t }) }),
   reload: () => location.reload(),
   rescan: async () => { const r = await api('GET', '/api/photos?rescan=1'); photos = r.photos; render(); toast(`${photos.length} photos found`); },
-  startSaver: () => { if (!photos.length) return toast('No photos found on the Pi yet'); startSaver(); },
+  startSaver: () => { if (!photos.length) return toast('No photos found on the Pi yet'); startSaver(true); },
   wake: () => stopSaver(),
 };
 const uniq = (a) => [...new Set(a.filter(Boolean))];
@@ -997,8 +1000,11 @@ setInterval(() => {
 }, 1000);
 
 /* phones pause pages in the background: catch up when the Hub is opened again */
+let hiddenAt = 0;
 if (PHONE) document.addEventListener('visibilitychange', () => {
-  if (document.hidden || !S) return;
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (!S) return;
+  if (hiddenAt && Date.now() - hiddenAt > 5 * 60e3 && !ui.sheet) startSaver();
   live(); loadWeather();
   load().catch(() => toast("Can't reach the Hub. Is Tailscale on?"));
 });
@@ -1008,6 +1014,8 @@ fit();
 if (PHONE) ui.who = localStorage.getItem('fh.who') || 'family';
 (async () => {
   try { await load(); } catch (e) { viewEl.innerHTML = `<div class="empty" style="height:100%">Can't reach the hub server.${PHONE ? ' Is Tailscale on?' : ''}<br><span class="sm">${esc(e.message)}</span></div>`; setTimeout(() => location.reload(), 10000); return; }
-  live(); loadWeather(); loadPhotos();
+  if (PHONE) startSaver();
+  live(); loadWeather();
+  loadPhotos().then(() => { if (PHONE && ui.saver && !saverOrder.length) { saverOrder = shuffle(photos); renderLayer(); } });
   setInterval(loadPhotos, 15 * 60e3); setInterval(loadWeather, 10 * 60e3);
 })();

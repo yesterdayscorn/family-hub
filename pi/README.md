@@ -20,7 +20,7 @@ Logs: `journalctl -u familyhub -f`.
 
 ## Phone access over Tailscale
 
-The Hub is reachable from any device signed into the same Tailscale account. Phones run the same full app as the fridge, rearranged to fit by `phone.css` (0.0.8). It uses the same server and data, so changes show on both within a second. On a phone the screensaver does not start by itself, long lists scroll instead of turning pages, typing uses the phone's keyboard, and the person picked stays picked. `/phone` (0.0.7) now redirects to `/`.
+The Hub is reachable from any device signed into the same Tailscale account. Phones run the same full app as the fridge, rearranged to fit by `phone.css` (0.0.8). It uses the same server and data, so changes show on both within a second. On a phone the screensaver is the lock screen: it shows when the Hub is opened, or reopened after 5 minutes away, with one photo instead of a slideshow. Long lists scroll instead of turning pages, typing uses the phone's keyboard, and the person picked stays picked. `/phone` (0.0.7) now redirects to `/`.
 
 1. Install Tailscale on the phone and sign in with the same account as the Pi.
 2. Open `http://fridgehub:8080` (or `http://<pi tailscale ip>:8080`) in Safari.
