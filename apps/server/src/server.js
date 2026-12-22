@@ -8,9 +8,10 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { openStore, COLLECTIONS } from './store.js';
+import { openMeds } from './meds.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = '0.0.8';
+const VERSION = '0.0.9';
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || '0.0.0.0';
 const DATA_DIR = process.env.DATA_DIR || path.join(os.homedir(), 'familyhub', 'data');
@@ -21,6 +22,7 @@ const PHOTO_DIRS = (process.env.PHOTO_DIRS ||
   .split(':').filter(Boolean);
 
 const store = openStore(DATA_DIR);
+const meds = openMeds(DATA_DIR);
 
 /* ---------- live updates (Server-Sent Events) ---------- */
 const clients = new Set();
@@ -161,6 +163,12 @@ const server = http.createServer(async (req, res) => {
         broadcast(coll);
         return send(res, 200, row);
       }
+    }
+    m = p.match(/^\/api\/meds(?:\/([\w-]+))?$/);
+    if (m) {
+      // Errors here are answered without details, so a PIN or a medication never reaches the log.
+      try { return send(res, ...meds.handle(req.method, m[1], await readBody(req), req.headers['x-meds-token'])); }
+      catch { console.error('meds request failed'); return send(res, 400, { error: 'meds request failed' }); }
     }
     if (p === '/api/settings' && req.method === 'PATCH') {
       const body = await readBody(req);

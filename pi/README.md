@@ -8,6 +8,7 @@ Raspberry Pi setup for the Fridge Hub (Pi 3 B+, Raspberry Pi OS Lite, cage + Chr
 | --- | --- |
 | App code | `~/familyhub/app` (copied by `install.sh`) |
 | Saved data | `~/familyhub/data/hub.json`, daily backups in `~/familyhub/data/backups/` (14 kept) |
+| Meds list | `~/familyhub/data/meds.json` (0.0.9): medications and the scrambled PIN, readable only by the Pi's user, not in the daily backups |
 | Family photos | `~/familyhub/photos/originals` (never in this repo) |
 | Screen-sized photos | `~/familyhub/photos/display` (made by `make-display-photos.sh`) |
 | Service | `familyhub.service` (systemd), port 8080 |
@@ -17,6 +18,10 @@ Raspberry Pi setup for the Fridge Hub (Pi 3 B+, Raspberry Pi OS Lite, cage + Chr
 - `kiosk.md`: how the kiosk opens the app.
 
 Logs: `journalctl -u familyhub -f`.
+
+## Meds PIN
+
+Set or change the PIN on the Pi: `cd ~/familyhub/app && node apps/server/src/set-meds-pin.js`, then type the 4 digits. Saved medications stay as they are, and no restart is needed. After 5 wrong PINs in a row, each new try waits 5 minutes. The list locks when you leave it or stop using it for 2 minutes. The PIN keeps out children and guests; anyone who can sign in to the Pi can read the file.
 
 ## Phone access over Tailscale
 

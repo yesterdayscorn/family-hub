@@ -305,3 +305,21 @@ h1,h2,h3,h4,p{margin:0}
 .lrow>.pinb{flex:none}
 .pinrow{align-items:center;margin:4px 0 10px}
 .pinrow .pill.on{background:#ca8a04;color:#fff}
+
+/* 0.0.9: meds */
+.mpin{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px}
+.mdots{display:flex;gap:22px}
+.mdots i{width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 4px var(--u)}
+.mdots i.y{background:var(--u)}
+.mpad{display:grid;grid-template-columns:repeat(3,132px);gap:18px}
+.mpad button{height:108px;border-radius:30px;background:#fff;font-size:44px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 14px rgba(60,30,100,.09)}
+.mpad button.n{background:none;box-shadow:none;font-size:22px}
+.ab.meds{gap:18px;overflow-y:auto}
+.mc{background:#fff;border-radius:32px;padding:20px 26px 10px;box-shadow:0 8px 18px rgba(60,30,100,.08);flex:none}
+.mh{display:flex;align-items:center;gap:14px;padding-bottom:12px}
+.mh b{font-size:34px;font-weight:900;flex:1}
+.mt{display:flex;justify-content:space-between;font-size:17px;font-weight:900;letter-spacing:.08em;color:#6b5b8a;padding:4px 0 8px;text-transform:uppercase}
+.mr{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%;min-height:72px;padding:10px 0;border-top:3px solid #f1ebfa;font-size:26px;font-weight:900;text-align:left}
+.mr>*{min-width:0;overflow-wrap:anywhere}
+.mr em{font-style:normal;font-size:24px;font-weight:800;color:#5b4d78;text-align:right;max-width:55%}
+.medacts{display:grid;grid-template-columns:1fr 1fr;gap:14px}
