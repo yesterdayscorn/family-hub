@@ -208,7 +208,7 @@ const sugHTML = (s) => { const x = (s.suggest ? s.suggest(s.text) : []).slice(0,
 // Phones type with their own keyboard. The sheet sits at the top so that keyboard never covers it.
 function phoneTextSheet() {
   const s = ui.sheet;
-  const attrs = `id="ptext" class="field" placeholder="${esc(s.placeholder || '')}" maxlength="${s.max || 200}" autocapitalize="sentences" autocomplete="off" enterkeyhint="done" aria-label="${esc(s.title)}"`;
+  const attrs = `id="ptext" class="field" placeholder="${esc(s.placeholder || '')}" maxlength="${s.max || 200}" autocapitalize="sentences" autocomplete="off" enterkeyhint="done" aria-label="${esc(s.title)}"${s.plain ? ' autocorrect="off" spellcheck="false"' : ''}`;
   return `<div class="sheet txt"><div class="shd"><h3>${esc(s.title)}</h3>${btn('closeSheet', 'Cancel', 'pill')}</div>
 ${s.max ? `<textarea ${attrs} rows="3">${esc(s.text)}</textarea><span class="sm" id="pcount">${s.text.length} / ${s.max}</span>` : `<input ${attrs} value="${esc(s.text)}">`}
 <div id="pextra">${s.extra ? s.extra() : ''}</div>${btn('textDone', esc(s.go || 'Done'), 'big')}<div id="psug">${sugHTML(s)}</div></div>`;
@@ -223,7 +223,7 @@ function refreshPhoneText() {
   layerEl.querySelector('.toast')?.remove();
   if (ui.toast) layerEl.insertAdjacentHTML('beforeend', toastHTML());
 }
-layerEl.addEventListener('input', (e) => { if (e.target.id !== 'ptext') return; ui.sheet.text = e.target.value; refreshPhoneText(); });
+layerEl.addEventListener('input', (e) => { if (e.target.id !== 'ptext') return; lastTouch = Date.now(); ui.sheet.text = e.target.value; refreshPhoneText(); });
 layerEl.addEventListener('keydown', (e) => { if (e.target.id === 'ptext' && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); A.textDone(); } });
 function textSheet() {
   if (PHONE) return phoneTextSheet();
@@ -539,7 +539,41 @@ V.settings = () => {
 
 /* ----- not yet ----- */
 V.scan = () => header('scan', 'Scan') + `<div class="ab"><div class="empty" style="flex:1">${gl('scan', 130, 'var(--u)', 1.6)}<p class="h3">The scanner arrives in early January</p><p class="sm">Once the GM861 is in the chin, holding an empty box under the screen will ask "Add Cheerios?" from any screen. Until then, add items in Shopping.</p>${btn('go', gl('shopping', 28, '#fff') + 'Open Shopping', 'big', { v: 'shopping' })}</div></div>`;
-V.meds = () => header('meds', 'Meds') + `<div class="ab"><div class="empty" style="flex:1">${gl('lock', 120, 'var(--u)', 1.6)}<p class="h3">Meds comes in a later version</p><p class="sm">It will be locked with a grown-up PIN and its data will stay only on the Pi, in its own file. Nothing is stored yet.</p></div></div>`;
+/* ----- meds: the Pi checks the PIN, and nothing here is kept once the list locks ----- */
+const med = { token: null, rows: [], pin: '', msg: '', busy: false };
+const MED_IDLE = 2 * 60e3;
+function lockMeds() {
+  if (med.token) fetch('/api/meds/lock', { method: 'POST', headers: { 'X-Meds-Token': med.token } }).catch(() => {});
+  Object.assign(med, { token: null, rows: [], pin: '', msg: '' });
+  if (ui.sheet && ui.sheet.med) ui.sheet = null;
+  if (ui.toast && ui.toast.med) ui.toast = null;
+}
+function medToast(text) { toast(text); ui.toast.med = true; }
+async function medApi(method, path, body) {
+  const res = await fetch('/api/meds' + path, { method, headers: { 'Content-Type': 'application/json', 'X-Meds-Token': med.token || '' }, body: JSON.stringify(body || {}) });
+  const out = await res.json();
+  if (res.status === 401) { lockMeds(); med.msg = 'Locked again. Enter the PIN.'; render(); }
+  return { status: res.status, ...out };
+}
+async function medSave(method, path, body, done) {
+  const r = await medApi(method, path, body);
+  if (r.status === 401) return;
+  if (r.status !== 200) return toast('That was not saved. Try again.');
+  if (!med.token) return; // locked while saving
+  med.rows = r.rows; render(); medToast(done);
+}
+function medCard(slot) {
+  const am = slot === 'am'; const rows = med.rows.filter((r) => r.slot === slot).sort((a, b) => a.name.localeCompare(b.name));
+  const { items, pager } = paged(rows, 4, 'med' + slot);
+  return `<div class="mc"><div class="mh">${gl(am ? 'sun' : 'moon', 40, am ? '#d97706' : '#7c3aed', 2.4)}<b>${am ? 'AM' : 'PM'}</b>${btn('medAdd', gl('plus', 22, 'currentColor', 3) + 'Add', 'pill', { slot })}</div>
+${items.length ? `<div class="mt"><span>Medication</span><span>Dosage</span></div>${items.map((r) => btn('medOpen', `<span>${esc(r.name)}</span><em>${esc(r.dose)}</em>`, 'mr', { id: r.id })).join('')}${pager}` : `<p class="sm" style="padding:6px 0 18px">Nothing in the ${am ? 'AM' : 'PM'} list yet.</p>`}</div>`;
+}
+V.meds = () => {
+  if (med.token) return header('meds', 'Meds', btn('medLock', gl('lock', 24, 'currentColor', 2.6) + 'Lock', 'pill')) + `<div class="ab meds">${medCard('am')}${medCard('pm')}<p class="foot" style="margin-top:auto">Tap a medication to change or delete it. Locks when you leave.</p></div>`;
+  return header('meds', 'Meds') + `<div class="ab"><div class="mpin">${gl('lock', 76, 'var(--u)', 2)}<p class="h3" role="status">${esc(med.msg || 'Enter the PIN')}</p>
+<div class="mdots" aria-label="${med.pin.length} of 4 digits entered">${[0, 1, 2, 3].map((i) => `<i class="${i < med.pin.length ? 'y' : ''}"></i>`).join('')}</div>
+<div class="mpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => btn('medKey', n, '', { n })).join('')}${btn('go', 'Cancel', 'n', { v: 'home' })}${btn('medKey', 0, '', { n: 0 })}${btn('medBack', 'Delete', 'n')}</div></div></div>`;
+};
 
 /* ================= sheets ================= */
 const SHEETS = {};
@@ -650,6 +684,11 @@ SHEETS.choices = () => {
   const s = ui.sheet;
   return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>${esc(s.title)}</h3>${btn('closeSheet', 'Cancel', 'pill')}</div><div class="chips">${s.options.map(([v, l]) => btn('choicePick', esc(l), 'pill' + (s.value === v ? ' on' : ''), { v })).join('')}</div></div>`;
 };
+SHEETS.med = () => {
+  const r = med.rows.find((x) => x.id === ui.sheet.id); if (!r) return '';
+  return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>${esc(r.name)}</h3>${btn('closeSheet', 'Close', 'pill')}</div><p class="sm">${r.slot.toUpperCase()} · ${esc(r.dose)}</p>
+<div class="medacts">${btn('medEdit', 'Change name', 'ghost', { f: 'name' })}${btn('medEdit', 'Change dosage', 'ghost', { f: 'dose' })}${btn('medMove', `Move to ${r.slot === 'am' ? 'PM' : 'AM'}`, 'ghost')}${btn('medDel', 'Delete', 'ghost')}</div></div>`;
+};
 SHEETS.confirm = () => {
   const s = ui.sheet;
   return `<div class="sheet"><span class="grab"></span><h3>${esc(s.title)}</h3>${s.body ? `<p class="sm">${esc(s.body)}</p>` : ''}<div style="display:flex;gap:14px">${btn('closeSheet', esc(s.no || 'Cancel'), 'ghost')}${btn('confirmYes', esc(s.yes || 'Yes'), 'ghost')}</div></div>`;
@@ -716,6 +755,7 @@ let shownView = null; let shownSheet = null;
 const toastHTML = () => `<div class="toast"${ui.sheet ? ' style="top:24px;bottom:auto"' : ''}><span class="ok">${gl('check', 30, '#fff', 3.4)}</span><span class="t">${esc(ui.toast.text)}</span>${ui.toast.undo ? btn('undo', gl('undo', 24, 'currentColor', 2.6) + 'Undo', 'ub') : ''}</div>`;
 function render() {
   if (!S) return;
+  if (ui.view !== 'meds') lockMeds();
   applyTheme();
   const v = V[ui.view] || V.home;
   const top = shownView === ui.view ? viewEl.querySelector('.ab,.home')?.scrollTop : 0;
@@ -762,6 +802,31 @@ const A = {
     else s[d.f] = d.v;
     renderLayer();
   },
+
+  /* meds */
+  medKey: async (d) => {
+    if (med.busy || med.pin.length >= 4) return;
+    med.pin += d.n; med.msg = ''; render();
+    if (med.pin.length < 4) return;
+    med.busy = true;
+    try {
+      const r = await medApi('POST', '/unlock', { pin: med.pin });
+      if (r.status === 200) { med.token = r.token; med.rows = r.rows; }
+      else med.msg = r.status === 429 ? `Too many wrong PINs. Wait ${Math.ceil(r.seconds / 60)} min.` : r.status === 409 ? 'No PIN is set on the Pi yet' : r.status === 403 ? 'Wrong PIN. Try again.' : 'Something went wrong. Try again.';
+    } catch { med.msg = "Can't reach the Hub"; }
+    med.pin = ''; med.busy = false; lastTouch = Date.now(); render();
+  },
+  medBack: () => { if (!med.busy) { med.pin = med.pin.slice(0, -1); render(); } },
+  medLock: () => { lockMeds(); render(); },
+  medAdd: (d) => openText({ med: true, plain: true, title: `${d.slot.toUpperCase()} medication`, placeholder: 'Name', go: 'Next',
+    onDone: (name) => openText({ med: true, plain: true, num: true, title: `Dosage for ${name}`, placeholder: '10 mg', go: 'Save', slots: [d.slot],
+      extra: () => `<div class="chips">${[['am', 'AM only'], ['pm', 'PM only'], ['am,pm', 'AM and PM']].map(([v, l]) => btn('medSlots', l, 'pill' + (ui.sheet.slots.join() === v ? ' on' : ''), { v })).join('')}</div>`,
+      onDone: (dose, s) => medSave('POST', '', { name, dose, slots: s.slots }, 'Medication added') }) }),
+  medSlots: (d) => { ui.sheet.slots = d.v.split(','); renderLayer(); },
+  medOpen: (d) => { ui.sheet = { type: 'med', med: true, id: d.id }; renderLayer(); },
+  medEdit: (d) => { const r = med.rows.find((x) => x.id === ui.sheet.id); openText({ med: true, plain: true, title: d.f === 'name' ? 'Change name' : `Dosage for ${r.name}`, value: r[d.f], go: 'Save', onDone: (t) => medSave('PATCH', '/' + r.id, { [d.f]: t }, 'Medication changed') }); },
+  medMove: () => { const r = med.rows.find((x) => x.id === ui.sheet.id); ui.sheet = null; const to = r.slot === 'am' ? 'pm' : 'am'; return medSave('PATCH', '/' + r.id, { slot: to }, `Moved to ${to.toUpperCase()}`); },
+  medDel: () => { const r = med.rows.find((x) => x.id === ui.sheet.id); ui.sheet = { type: 'confirm', med: true, title: `Delete ${r.name} from ${r.slot.toUpperCase()}?`, body: "This can't be undone.", yes: 'Delete', then: () => medSave('DELETE', '/' + r.id, null, 'Medication deleted') }; renderLayer(); },
 
   /* keyboard */
   key: (d) => { const s = ui.sheet; if (s.max && s.text.length >= s.max) return; s.text += d.c; if (s.caps && d.c !== ' ') s.caps = false; if (s.text.endsWith('. ')) s.caps = true; renderLayer(); },
@@ -996,13 +1061,14 @@ setInterval(() => {
   if (n.getMinutes() !== lastMinute) { lastMinute = n.getMinutes(); if (!ui.sheet) render(); else renderLayer(); }
   if (!PHONE && ui.who !== 'family' && Date.now() - ui.whoAt > 120000 && !ui.sheet) { setWho('family'); ui.whoAt = 0; render(); }
   const idle = Date.now() - lastTouch;
+  if (med.token && idle > MED_IDLE) { lockMeds(); render(); }
   if (!PHONE && !ui.saver && !ringing && idle > (S.settings.screensaverMinutes || 2) * 60e3) startSaver();
 }, 1000);
 
 /* phones pause pages in the background: catch up when the Hub is opened again */
 let hiddenAt = 0;
 if (PHONE) document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (document.hidden) { hiddenAt = Date.now(); lockMeds(); render(); return; }
   if (!S) return;
   if (hiddenAt && Date.now() - hiddenAt > 5 * 60e3 && !ui.sheet) startSaver();
   live(); loadWeather();
