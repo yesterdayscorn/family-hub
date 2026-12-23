@@ -1,4 +1,4 @@
-// Family Hub OS 0.0.1 "Functional Test - Bloom".
+// Family Hub OS "Alpha - Bloom". VERSION below is the release: open pages reload when it changes.
 // One small Node server with no dependencies: it serves the Bloom web app,
 // saves everything to a data file on the Pi, lists the screensaver photos,
 // and keeps a weather forecast once a location is set.
@@ -11,7 +11,7 @@ import { openStore, COLLECTIONS } from './store.js';
 import { openMeds } from './meds.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = '0.0.10';
+const VERSION = '0.1.0';
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || '0.0.0.0';
 const DATA_DIR = process.env.DATA_DIR || path.join(os.homedir(), 'familyhub', 'data');

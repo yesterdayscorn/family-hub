@@ -1,7 +1,7 @@
-// Tiny JSON-file store for the 0.0.1 functional test.
+// Tiny JSON-file store for the alpha.
 // Every write goes to a temp file first and is then renamed over the real one,
 // so a power cut mid-write never leaves a half-written file.
-// 0.1 moves this to SQLite (see the build plan); the API stays the same.
+// A later version moves this to SQLite (see the build plan); the API stays the same.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

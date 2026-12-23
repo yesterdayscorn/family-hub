@@ -1,6 +1,6 @@
 # apps/web
 
-The Bloom interface for the 800 x 1280 portrait fridge screen, 0.0.1.
+The Bloom interface for the 800 x 1280 portrait fridge screen and for phones, 0.1.0.
 
 Plain HTML, CSS and JavaScript in `public/`, served by `apps/server`. Tap-only (single-point touch), no scrolling: long lists use pages.
 
