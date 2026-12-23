@@ -11,7 +11,7 @@ import { openStore, COLLECTIONS } from './store.js';
 import { openMeds } from './meds.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = '0.0.9';
+const VERSION = '0.0.10';
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || '0.0.0.0';
 const DATA_DIR = process.env.DATA_DIR || path.join(os.homedir(), 'familyhub', 'data');
@@ -138,7 +138,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/api/live') {
       res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
-      res.write('retry: 3000\n\n');
+      // Open pages reconnect after an update restarts the server, and learn the new version here.
+      res.write(`retry: 3000\ndata: ${JSON.stringify({ kind: 'hello', version: VERSION })}\n\n`);
       clients.add(res);
       req.on('close', () => clients.delete(res));
       return;

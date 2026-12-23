@@ -15,6 +15,7 @@ Raspberry Pi setup for the Fridge Hub (Pi 3 B+, Raspberry Pi OS Lite, cage + Chr
 
 - `install.sh`: install or update the app and restart the service. Data is kept.
 - `make-display-photos.sh`: resize photos to 1280 px for smooth slideshows.
+- After an update, open pages on the fridge and on phones reload themselves (0.0.10): once on the lock screen, or on Home with no taps for 10 seconds.
 - `kiosk.md`: how the kiosk opens the app.
 
 Logs: `journalctl -u familyhub -f`.
