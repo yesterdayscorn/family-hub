@@ -130,7 +130,24 @@ async function api(method, path, body) {
 const create = async (c, data) => { const r = await api('POST', `/api/c/${c}`, data); await load(); return r; };
 const patch = async (c, id, data) => { const r = await api('PATCH', `/api/c/${c}/${id}`, data); await load(); return r; };
 const remove = async (c, id) => { await api('DELETE', `/api/c/${c}/${id}`); await load(); };
-async function load() { S = await api('GET', '/api/state'); render(); }
+let pageVersion = null;  // the version this page was opened with
+let updated = false;     // the Pi now runs another version, so this page is out of date
+function sawVersion(v) { pageVersion ??= v; updated = v !== pageVersion; }
+async function load() { S = await api('GET', '/api/state'); sawVersion(S.version); render(); }
+// Waits for Home or the lock screen, so an update never interrupts someone. Asks the server first,
+// because reloading while it is down would leave the fridge on a browser error page.
+let reloading = false;
+async function reloadWhenFree(idle) {
+  if (!updated || reloading || ui.sheet || !(ui.saver || (ui.view === 'home' && idle > 10e3))) return;
+  reloading = true;
+  try {
+    if ((await fetch('/')).ok && (ui.saver || (ui.view === 'home' && !ui.sheet))) {
+      if (ui.saver) sessionStorage.setItem('fh.saver', '1');
+      return location.reload();
+    }
+  } catch { /* the server is still starting: try again shortly */ }
+  setTimeout(() => { reloading = false; }, 5000);
+}
 async function loadWeather() { try { W = await api('GET', '/api/weather'); } catch { /* keep last */ } render(); }
 async function loadPhotos() { try { photos = (await api('GET', '/api/photos')).photos; } catch { photos = []; } }
 let es = null;
@@ -138,7 +155,7 @@ function live() {
   if (es) es.close();
   es = new EventSource('/api/live');
   let t = null;
-  es.onmessage = (m) => { const k = JSON.parse(m.data).kind; clearTimeout(t); t = setTimeout(() => (k === 'weather' ? loadWeather() : load()), 120); };
+  es.onmessage = (m) => { const msg = JSON.parse(m.data); const k = msg.kind; if (k === 'hello') return sawVersion(msg.version); clearTimeout(t); t = setTimeout(() => (k === 'weather' ? loadWeather() : load()), 120); };
 }
 
 /* ================= theme + building blocks ================= */
@@ -1063,6 +1080,7 @@ setInterval(() => {
   const idle = Date.now() - lastTouch;
   if (med.token && idle > MED_IDLE) { lockMeds(); render(); }
   if (!PHONE && !ui.saver && !ringing && idle > (S.settings.screensaverMinutes || 2) * 60e3) startSaver();
+  if (!ringing) reloadWhenFree(idle);
 }, 1000);
 
 /* phones pause pages in the background: catch up when the Hub is opened again */
@@ -1080,8 +1098,9 @@ fit();
 if (PHONE) ui.who = localStorage.getItem('fh.who') || 'family';
 (async () => {
   try { await load(); } catch (e) { viewEl.innerHTML = `<div class="empty" style="height:100%">Can't reach the hub server.${PHONE ? ' Is Tailscale on?' : ''}<br><span class="sm">${esc(e.message)}</span></div>`; setTimeout(() => location.reload(), 10000); return; }
-  if (PHONE) startSaver();
+  const wasSaver = sessionStorage.getItem('fh.saver'); sessionStorage.removeItem('fh.saver');
+  if (PHONE || wasSaver) startSaver();
   live(); loadWeather();
-  loadPhotos().then(() => { if (PHONE && ui.saver && !saverOrder.length) { saverOrder = shuffle(photos); renderLayer(); } });
+  loadPhotos().then(() => { if (ui.saver && !saverOrder.length) { saverOrder = shuffle(photos); renderLayer(); } });
   setInterval(loadPhotos, 15 * 60e3); setInterval(loadWeather, 10 * 60e3);
 })();
