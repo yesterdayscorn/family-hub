@@ -1,4 +1,4 @@
-/* Family Hub OS 0.0.8 (started as 0.0.1 "Functional Test - Bloom").
+/* Family Hub OS "Alpha - Bloom" (started as 0.0.1).
    One page, tap-only, built for the 800 x 1280 portrait fridge screen.
    Phones (0.0.8) run this same page: index.html adds the class "phone" and phone.css
    rearranges it. PHONE below covers the few things that behave differently there.
@@ -288,7 +288,7 @@ ${SCHOOL_KIDS.includes(ui.who) && schoolMorning() ? (() => { const sp = schoolPr
   const dogTile = (meal, rec, label) => btn('dog', `<b>${gl('dog', 26, rec ? '#15803d' : 'var(--u)')} ${label}</b><span${rec ? '' : ' style="color:#5b4d78"'}>${rec ? `Fed · ${esc(person(rec.by).name)} ${t12(rec.at).replace(/ (AM|PM)/, '')}` : 'Not yet'}</span>`, 'dogt' + (rec ? ' fed' : '') + (meal === 'dinner' && nudge ? ' nudge' : ''), { meal });
   const timer = runningTimers()[0];
   return `<div class="home" style="position:absolute;inset:0">
-${timer ? `<span class="tchip" data-timer="${timer.id}">${esc(timer.name)} ${fmtLeft(timer)}</span>` : ''}<span class="ver">Family Hub OS ${esc(S.version)} · Functional Test</span>
+${timer ? `<span class="tchip" data-timer="${timer.id}">${esc(timer.name)} ${fmtLeft(timer)}</span>` : ''}<span class="ver">Family Hub OS ${esc(S.version)} · Alpha</span>
 <div class="top"><div><div class="clock">${c.hm}<small>${c.ap}</small></div><div class="date">${longDate(now)}</div></div>${wxCard}</div>
 <div class="people">${people}</div>
 ${today}
@@ -551,7 +551,7 @@ V.settings = () => {
 <p class="eyebrow">Screen</p><div class="sg">${row('setSaver', 'photos', 'Screensaver after', s.screensaverMinutes + ' minute' + (s.screensaverMinutes > 1 ? 's' : ''))}${row('setNight', 'moon', 'Night mode', `${t12(s.nightOff)} to ${t12(s.nightOn)}`)}</div>
 <p class="eyebrow">Family</p><div class="sg">${row('setDog', 'dog', "Dog's name", s.dogName || 'Dog', !s.dogName || s.dogName === 'Dog')}${row('go', 'countdowns', 'Birthdays and countdowns', 'Open', false).replace('data-a="go"', 'data-a="go" data-v="countdowns"')}</div>
 <p class="eyebrow">Devices and data</p><div class="sg">${row('setWeather', 'weather', 'Weather town', s.weather ? s.weather.name : 'Not set yet', !s.weather)}${row('go', 'photos', 'Photos', photos.length + ' found').replace('data-a="go"', 'data-a="go" data-v="photos"')}</div>
-<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:16px 24px;margin-top:auto"><span class="sm">Family Hub OS ${esc(S.version)} · Functional Test - Bloom<br>Saved on the Pi, backed up daily.</span>${btn('reload', 'Reload', 'pill')}</div></div>`;
+<div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:16px 24px;margin-top:auto"><span class="sm">Family Hub OS ${esc(S.version)} · Alpha - Bloom<br>Saved on the Pi, backed up daily.</span>${btn('reload', 'Reload', 'pill')}</div></div>`;
 };
 
 /* ----- not yet ----- */

@@ -2,7 +2,7 @@
 
 Raspberry Pi setup for the Fridge Hub (Pi 3 B+, Raspberry Pi OS Lite, cage + Chromium kiosk, Tailscale).
 
-## Family Hub OS 0.0.1
+## Family Hub OS 0.1.0
 
 | What | Where on the Pi |
 | --- | --- |
