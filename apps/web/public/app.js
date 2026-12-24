@@ -558,25 +558,31 @@ V.settings = () => {
 let scans = { connected: false, recent: [] };
 const SCAN_WAIT = 20e3;   // the "Add it?" card closes itself after this long without a tap
 let scanTimer = null;
+const TEST_WAIT = 15e3;   // "Test the scanner" gives up after this long without a scan
+let scanTest = null; let testTimer = null; // null, 'wait' or 'failed'
+function endTest(state = null) { clearTimeout(testTimer); scanTest = state; if (ui.view === 'scan') render(); }
 async function loadScans() { scans = await api('GET', '/api/scans'); if (ui.view === 'scan') render(); }
 const scanWhen = (at) => { const d = new Date(at); const k = key(d); return `${k === todayKey() ? 'Today' : k === key(addDays(new Date(), -1)) ? 'Yesterday' : `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`}, ${t12(`${pad(d.getHours())}:${pad(d.getMinutes())}`)}`; };
 V.scan = () => {
-  const { items, pager } = paged(scans.recent, 7, 'scan');
+  const { items, pager } = paged(scans.recent, scanTest === 'failed' ? 5 : 6, 'scan');
   const rows = items.map((r) => btn('scanOpen', `<b>${esc(r.name || 'New item: tap to name it')}</b><span class="by">${esc(scanWhen(r.at))}</span>`, 'li', { code: r.code })).join('');
   return header('scan', 'Scan') + `<div class="ab">
 <div class="card scanst"><span class="ring${scans.connected ? ' y' : ''}">${scans.connected ? gl('check', 26, 'var(--ui)', 3.4) : ''}</span><span class="sm">${scans.connected ? `Scanner ready. Hold a barcode in front of it${PHONE ? ' at the fridge' : ', just below this screen'}.` : 'The scanner is not plugged in. Items scanned before are still here.'}</span></div>
+${scanTest === 'failed' ? `<div class="card scanfail"><p class="h3">No scan arrived</p><p class="sm">${scans.connected ? 'The Hub sees the scanner but got no barcode in 15 seconds. Hold the box still, 2 to 8 inches away. If its light stays off, check the wiring and scan the setup codes again.' : "The Hub can't see the scanner. Check its USB plug and the wiring, and that the setup codes were scanned."}</p></div>` : ''}
+${scanTest === 'wait' ? btn('scanTestStop', 'Waiting for a scan… tap to stop', 'ghost').replace('class="ghost"', 'class="ghost" style="flex:none"') : btn('scanTest', gl('scan', 28, 'currentColor') + (scanTest === 'failed' ? 'Test again' : 'Test the scanner'), 'ghost').replace('class="ghost"', 'class="ghost" style="flex:none"')}
 ${rows ? `<p class="eyebrow">Scanned lately. Tap one to add it again</p>${rows}${pager}` : `<div class="empty" style="flex:1">${gl('scan', 130, 'var(--u)', 1.6)}<p class="h3">Nothing scanned yet</p><p class="sm">Scan an empty box and the fridge asks who is adding it to Shopping.</p></div>`}</div>`;
 };
 function openScan(s) {
   clearTimeout(scanTimer);
   ui.sheet = { type: 'scan', ...s };
   const mine = ui.sheet;
-  if (s.id) scanTimer = setTimeout(() => { if (ui.sheet && ui.sheet.id === mine.id && ui.sheet.type === 'scan') { ui.sheet = null; renderLayer(); } }, SCAN_WAIT);
+  scanTimer = setTimeout(() => { if (ui.sheet === mine) { ui.sheet = null; renderLayer(); } }, SCAN_WAIT);
   renderLayer();
 }
 // The card opens on the fridge only. A phone just updates its Scan page, so nobody's phone is interrupted.
 function onScan(s) {
   loadScans().catch(() => {});
+  if (scanTest) { endTest(); if (PHONE) toast('The scanner works'); }
   if (PHONE || !S) return;
   if (!s.isNew) { if (ui.sheet && ui.sheet.type === 'scan' && ui.sheet.id === s.id) openScan(s); return; }
   if (ui.sheet && ui.sheet.type !== 'scan') return toast(`Scanned ${s.name || 'an item'}. Find it in Scan`);
@@ -855,7 +861,7 @@ ${btn('stopTimer', gl('stop', 40, '#1f1633', 3) + 'Stop', 'big', { id: ring.id }
 /* ================= actions ================= */
 let undoFn = null;
 const A = {
-  go: (d) => { ui.view = d.v; ui.edit = false; ui.page = {}; if (d.v === 'photos' && !photos.length) loadPhotos().then(render); if (d.v === 'scan') loadScans().catch(() => {}); render(); },
+  go: (d) => { if (scanTest) endTest(); ui.view = d.v; ui.edit = false; ui.page = {}; if (d.v === 'photos' && !photos.length) loadPhotos().then(render); if (d.v === 'scan') loadScans().catch(() => {}); render(); },
   who: (d) => { setWho(d.id); if (d.id === 'family') ui.whoAt = 0; render(); },
   toggleEdit: () => { ui.edit = !ui.edit; render(); },
   page: (d) => { ui.page[d.k] = Math.max(0, (ui.page[d.k] || 0) + Number(d.k && d.d)); render(); },
@@ -985,6 +991,8 @@ const A = {
   confirmYes: () => { const f = ui.sheet.then; ui.sheet = null; renderLayer(); f(); },
 
   /* scan */
+  scanTest: () => { endTest('wait'); testTimer = setTimeout(() => endTest('failed'), TEST_WAIT); },
+  scanTestStop: () => endTest(),
   scanOpen: (d) => openScan({ ...scans.recent.find((r) => r.code === d.code) }),
   scanAdd: (d) => { const { name } = ui.sheet; ui.sheet = null; renderLayer(); return addShopItem(name, d.id); },
   scanName: () => { const s = ui.sheet; openText({ title: 'What is it?', placeholder: 'Cereal, dish soap…', value: s.name, go: 'Save',

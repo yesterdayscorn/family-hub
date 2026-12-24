@@ -8,6 +8,7 @@ import tty from 'node:tty';
 const LOOKUP = process.env.PRODUCT_LOOKUP_URL || 'https://world.openfoodfacts.org/api/v3/product/';
 const AGAIN = 4000;    // an item held in front of the scanner is read over and over: count it once
 const RETRY = 5000;    // how often to look for the scanner while it is unplugged
+const LOOKUP_WAIT = 5000; // give up on the product database after this long, and ask for a name instead
 
 // A 12-digit UPC is the same product as its 13-digit form with a 0 in front.
 export const cleanCode = (raw) => {
@@ -15,7 +16,8 @@ export const cleanCode = (raw) => {
   return /^\d{8,14}$/.test(c) ? (c.length === 12 ? '0' + c : c) : null;
 };
 
-export function openReader(onCode, device = process.env.SCANNER_DEVICE) {
+// onChange is called when the scanner is plugged in or unplugged.
+export function openReader(onCode, onChange, device = process.env.SCANNER_DEVICE) {
   let connected = false; let warned = '';
   let last = ''; let lastAt = 0;
   const find = () => {
@@ -35,9 +37,11 @@ export function openReader(onCode, device = process.env.SCANNER_DEVICE) {
     const retry = (why) => {
       if (done) return;
       done = true; clearTimeout(quiet);
-      if (connected) console.log('scanner unplugged');
+      const was = connected;
+      if (was) console.log('scanner unplugged');
       else if (why && why !== warned) { warned = why; console.warn('scanner:', why); }
       connected = false;
+      if (was) onChange();
       if (input) input.destroy();
       else if (fd !== null) fs.closeSync(fd);
       setTimeout(start, RETRY).unref();
@@ -51,6 +55,7 @@ export function openReader(onCode, device = process.env.SCANNER_DEVICE) {
       input.setEncoding('latin1');
       connected = true; warned = '';
       console.log('scanner ready on', dev);
+      onChange();
     } catch (err) { return retry(err.message); }
     input.on('data', (s) => {
       clearTimeout(quiet);
@@ -72,7 +77,7 @@ export function openReader(onCode, device = process.env.SCANNER_DEVICE) {
 // Answers { name, size }, or null when the product isn't listed. Throws when it can't be reached.
 export async function lookUp(code, version) {
   const res = await fetch(`${LOOKUP}${code}?fields=product_name,brands,quantity`, {
-    signal: AbortSignal.timeout(8000), headers: { 'User-Agent': `FamilyHubOS/${version}` } });
+    signal: AbortSignal.timeout(LOOKUP_WAIT), headers: { 'User-Agent': `FamilyHubOS/${version}` } });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const p = (await res.json()).product || {};

@@ -101,7 +101,7 @@ async function scanned(code) {
   } catch (err) { offline = true; console.warn('product lookup failed:', err.message); }
   broadcast('scan', { scan: { ...scanRow(code), id, offline } });
 }
-const scanner = openReader((code) => scanned(code).catch((err) => console.error(err)));
+const scanner = openReader((code) => scanned(code).catch((err) => console.error(err)), () => broadcast('scans'));
 const recentScans = () => Object.keys(store.state.products).map(scanRow).filter((r) => r.at).sort((a, b) => b.at - a.at).slice(0, 20);
 
 /* ---------- http helpers ---------- */
