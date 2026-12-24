@@ -25,6 +25,18 @@ Logs: `journalctl -u familyhub -f`.
 
 Set or change the PIN on the Pi: `cd ~/familyhub/app && node apps/server/src/set-meds-pin.js`, then type the 4 digits. Saved medications stay as they are, and no restart is needed. The list shows the day it was last updated: any change sets it to today, and it can also be set by hand (0.1.1). After 5 wrong PINs in a row, each new try waits 5 minutes. The list locks when you leave it or stop using it for 2 minutes. The PIN keeps out children and guests; anyone who can sign in to the Pi can read the file.
 
+## Restarting the Pi
+
+`bash pi/deploy.sh --reboot` restarts the Pi and checks that the Hub and the fridge screen came back. Add `--reboot` after a commit to install it first. Most updates don't need a restart.
+
+It needs one rule on the Pi, set up once by someone who knows the Pi's password. The rule lets `dad` run that one restart command without a password. Everything else done with sudo still asks. In PowerShell:
+
+```
+ssh -t dad@192.168.1.174 "echo 'dad ALL=(root) NOPASSWD: /usr/bin/systemctl reboot' > /tmp/familyhub-reboot && sudo visudo -cf /tmp/familyhub-reboot && sudo install -m 440 /tmp/familyhub-reboot /etc/sudoers.d/familyhub-reboot; sudo -k"
+```
+
+To undo it: `ssh -t dad@192.168.1.174 sudo rm /etc/sudoers.d/familyhub-reboot`
+
 ## Phone access over Tailscale
 
 The Hub is reachable from any device signed into the same Tailscale account. Phones run the same full app as the fridge, rearranged to fit by `phone.css` (0.0.8). It uses the same server and data, so changes show on both within a second. On a phone the screensaver is the lock screen: it shows when the Hub is opened, or reopened after 5 minutes away, with one photo instead of a slideshow. Long lists scroll instead of turning pages, typing uses the phone's keyboard, and the person picked stays picked. `/phone` (0.0.7) now redirects to `/`.
