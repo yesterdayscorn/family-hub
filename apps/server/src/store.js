@@ -48,6 +48,7 @@ function seed() {
     version: 1,
     people: PEOPLE,
     settings: DEFAULT_SETTINGS,
+    products: {}, // scanned barcodes and their names (0.1.2)
     events: [], chores: [], choreLog: [], shopping: [], todos: [], notes: [],
     dinners: [], recipes: [], dogMeals: [], timers: [],
     schoolItems: seedSchool(), schoolLog: [],
@@ -72,6 +73,7 @@ export function openStore(dir) {
     for (const c of COLLECTIONS) db[c] ??= [];
     db.settings = { ...DEFAULT_SETTINGS, ...(db.settings || {}) };
     db.people ??= PEOPLE;
+    db.products ??= {};
   } else {
     db = seed();
   }
@@ -121,6 +123,10 @@ export function openStore(dir) {
       Object.assign(row, patch, { id: row.id, created: row.created, updated: new Date().toISOString() });
       save();
       return row;
+    },
+    product(code, patch) {
+      if (patch) { db.products[code] = { ...db.products[code], ...patch }; save(); }
+      return db.products[code] || null;
     },
     settings(patch) {
       db.settings = { ...db.settings, ...patch };

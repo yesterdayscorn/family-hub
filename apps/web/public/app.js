@@ -155,7 +155,7 @@ function live() {
   if (es) es.close();
   es = new EventSource('/api/live');
   let t = null;
-  es.onmessage = (m) => { const msg = JSON.parse(m.data); const k = msg.kind; if (k === 'hello') return sawVersion(msg.version); clearTimeout(t); t = setTimeout(() => (k === 'weather' ? loadWeather() : load()), 120); };
+  es.onmessage = (m) => { const msg = JSON.parse(m.data); const k = msg.kind; if (k === 'hello') return sawVersion(msg.version); if (k === 'scan') return onScan(msg.scan); if (k === 'scans') return loadScans().catch(() => {}); clearTimeout(t); t = setTimeout(() => (k === 'weather' ? loadWeather() : load()), 120); };
 }
 
 /* ================= theme + building blocks ================= */
@@ -554,8 +554,36 @@ V.settings = () => {
 <div class="card" style="display:flex;justify-content:space-between;align-items:center;padding:16px 24px;margin-top:auto"><span class="sm">Family Hub OS ${esc(S.version)} · Alpha - Bloom<br>Saved on the Pi, backed up daily.</span>${btn('reload', 'Reload', 'pill')}</div></div>`;
 };
 
-/* ----- not yet ----- */
-V.scan = () => header('scan', 'Scan') + `<div class="ab"><div class="empty" style="flex:1">${gl('scan', 130, 'var(--u)', 1.6)}<p class="h3">The scanner arrives in early January</p><p class="sm">Once the GM861 is in the chin, holding an empty box under the screen will ask "Add Cheerios?" from any screen. Until then, add items in Shopping.</p>${btn('go', gl('shopping', 28, '#fff') + 'Open Shopping', 'big', { v: 'shopping' })}</div></div>`;
+/* ----- scan (0.1.2): the server reads the scanner in the chin and announces each barcode ----- */
+let scans = { connected: false, recent: [] };
+const SCAN_WAIT = 20e3;   // the "Add it?" card closes itself after this long without a tap
+let scanTimer = null;
+async function loadScans() { scans = await api('GET', '/api/scans'); if (ui.view === 'scan') render(); }
+const scanWhen = (at) => { const d = new Date(at); const k = key(d); return `${k === todayKey() ? 'Today' : k === key(addDays(new Date(), -1)) ? 'Yesterday' : `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}`}, ${t12(`${pad(d.getHours())}:${pad(d.getMinutes())}`)}`; };
+V.scan = () => {
+  const { items, pager } = paged(scans.recent, 7, 'scan');
+  const rows = items.map((r) => btn('scanOpen', `<b>${esc(r.name || 'New item: tap to name it')}</b><span class="by">${esc(scanWhen(r.at))}</span>`, 'li', { code: r.code })).join('');
+  return header('scan', 'Scan') + `<div class="ab">
+<div class="card scanst"><span class="ring${scans.connected ? ' y' : ''}">${scans.connected ? gl('check', 26, 'var(--ui)', 3.4) : ''}</span><span class="sm">${scans.connected ? `Scanner ready. Hold a barcode in front of it${PHONE ? ' at the fridge' : ', just below this screen'}.` : 'The scanner is not plugged in. Items scanned before are still here.'}</span></div>
+${rows ? `<p class="eyebrow">Scanned lately. Tap one to add it again</p>${rows}${pager}` : `<div class="empty" style="flex:1">${gl('scan', 130, 'var(--u)', 1.6)}<p class="h3">Nothing scanned yet</p><p class="sm">Scan an empty box and the fridge asks who is adding it to Shopping.</p></div>`}</div>`;
+};
+function openScan(s) {
+  clearTimeout(scanTimer);
+  ui.sheet = { type: 'scan', ...s };
+  const mine = ui.sheet;
+  if (s.id) scanTimer = setTimeout(() => { if (ui.sheet && ui.sheet.id === mine.id && ui.sheet.type === 'scan') { ui.sheet = null; renderLayer(); } }, SCAN_WAIT);
+  renderLayer();
+}
+// The card opens on the fridge only. A phone just updates its Scan page, so nobody's phone is interrupted.
+function onScan(s) {
+  loadScans().catch(() => {});
+  if (PHONE || !S) return;
+  if (!s.isNew) { if (ui.sheet && ui.sheet.type === 'scan' && ui.sheet.id === s.id) openScan(s); return; }
+  if (ui.sheet && ui.sheet.type !== 'scan') return toast(`Scanned ${s.name || 'an item'}. Find it in Scan`);
+  lastTouch = Date.now();
+  if (ui.saver) stopSaver();
+  openScan(s);
+}
 /* ----- meds: the Pi checks the PIN, and nothing here is kept once the list locks ----- */
 const med = { token: null, rows: [], updated: null, pin: '', msg: '', busy: false };
 const MED_IDLE = 2 * 60e3;
@@ -721,6 +749,14 @@ SHEETS.medDate = () => {
 <div class="chips">${btn('medDateToday', 'Today', 'pill' + (last ? ' on' : ''))}<span class="sm" style="align-self:center">${DAYS_LONG[d.getDay()]}</span></div>
 ${btn('medDateSave', gl('check', 32, '#fff', 3) + 'Save date', 'big')}</div>`;
 };
+SHEETS.scan = () => {
+  const s = ui.sheet;
+  if (s.looking) return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>Looking it up…</h3>${btn('closeSheet', 'Cancel', 'pill')}</div><p class="sm">Barcode ${esc(s.code)}</p></div>`;
+  if (!s.name) return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>New item: what is it?</h3>${btn('closeSheet', 'Not now', 'pill')}</div><p class="sm">${s.offline ? "Couldn't look it up just now." : "This barcode isn't in the product list."} Name it once and the Hub remembers it.</p>${btn('scanName', gl('edit', 30, '#fff') + 'Type the name', 'big')}</div>`;
+  return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>Add ${esc(s.name)}?</h3>${btn('closeSheet', 'Not now', 'pill')}</div>
+<div class="chips">${s.size ? `<span class="tag">${esc(s.size)}</span>` : ''}${btn('scanName', gl('edit', 22, 'currentColor') + 'Change the name', 'pill')}</div>
+<p class="eyebrow">Who's adding it to Shopping?</p><div class="whog">${S.people.map((p) => btn('scanAdd', `${av(p.id, 90)}<span>${esc(p.name)}</span>`, '', { id: p.id })).join('')}</div></div>`;
+};
 SHEETS.confirm = () => {
   const s = ui.sheet;
   return `<div class="sheet"><span class="grab"></span><h3>${esc(s.title)}</h3>${s.body ? `<p class="sm">${esc(s.body)}</p>` : ''}<div style="display:flex;gap:14px">${btn('closeSheet', esc(s.no || 'Cancel'), 'ghost')}${btn('confirmYes', esc(s.yes || 'Yes'), 'ghost')}</div></div>`;
@@ -819,7 +855,7 @@ ${btn('stopTimer', gl('stop', 40, '#1f1633', 3) + 'Stop', 'big', { id: ring.id }
 /* ================= actions ================= */
 let undoFn = null;
 const A = {
-  go: (d) => { ui.view = d.v; ui.edit = false; ui.page = {}; if (d.v === 'photos' && !photos.length) loadPhotos().then(render); render(); },
+  go: (d) => { ui.view = d.v; ui.edit = false; ui.page = {}; if (d.v === 'photos' && !photos.length) loadPhotos().then(render); if (d.v === 'scan') loadScans().catch(() => {}); render(); },
   who: (d) => { setWho(d.id); if (d.id === 'family') ui.whoAt = 0; render(); },
   toggleEdit: () => { ui.edit = !ui.edit; render(); },
   page: (d) => { ui.page[d.k] = Math.max(0, (ui.page[d.k] || 0) + Number(d.k && d.d)); render(); },
@@ -947,6 +983,13 @@ const A = {
   delShop: async (d) => { const s = S.shopping.find((x) => x.id === d.id); await remove('shopping', d.id); toast(`Removed ${s.title}`, () => patch('shopping', d.id, { deleted: false })); },
   clearGot: () => { ui.sheet = { type: 'confirm', title: 'Clear all ticked items?', yes: 'Clear them', then: async () => { const got = S.shopping.filter((s) => s.got); for (const s of got) await api('DELETE', `/api/c/shopping/${s.id}`); await load(); toast(`Cleared ${got.length} items`, async () => { for (const s of got) await api('PATCH', `/api/c/shopping/${s.id}`, { deleted: false }); await load(); }); } }; renderLayer(); },
   confirmYes: () => { const f = ui.sheet.then; ui.sheet = null; renderLayer(); f(); },
+
+  /* scan */
+  scanOpen: (d) => openScan({ ...scans.recent.find((r) => r.code === d.code) }),
+  scanAdd: (d) => { const { name } = ui.sheet; ui.sheet = null; renderLayer(); return addShopItem(name, d.id); },
+  scanName: () => { const s = ui.sheet; openText({ title: 'What is it?', placeholder: 'Cereal, dish soap…', value: s.name, go: 'Save',
+    suggest: (t) => uniq(S.shopping.map((x) => x.title)).filter((x) => !t || x.toLowerCase().startsWith(t.toLowerCase())),
+    onDone: async (name) => { const row = await api('PATCH', `/api/scans/${s.code}`, { name }); await loadScans(); openScan(row); } }); },
 
   /* to-dos */
   todoFilter: (d) => { ui.todoFilter = d.id; render(); },

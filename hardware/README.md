@@ -6,7 +6,7 @@ The Fridge Hub enclosure: portrait, all-in-one, magnetic on the fridge side pane
 
 - Screen: ELECROW 10.1" 1280x800 touch (DIS85101D)
 - Computer: Raspberry Pi 3 B+, mounted on the screen's own 5 mm standoffs (centred on the screen back)
-- Scanner: GM861 barcode module over USB (see [`wiring/`](wiring/))
+- Scanner: GM861 barcode module over USB, 3.3 V through a small regulator for the 6-wire version (see [`wiring/`](wiring/))
 
 ## [`enclosure/portrait/`](enclosure/portrait/): current version v0.7
 

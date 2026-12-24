@@ -25,6 +25,10 @@ Logs: `journalctl -u familyhub -f`.
 
 Set or change the PIN on the Pi: `cd ~/familyhub/app && node apps/server/src/set-meds-pin.js`, then type the 4 digits. Saved medications stay as they are, and no restart is needed. The list shows the day it was last updated: any change sets it to today, and it can also be set by hand (0.1.1). After 5 wrong PINs in a row, each new try waits 5 minutes. The list locks when you leave it or stop using it for 2 minutes. The PIN keeps out children and guests; anyone who can sign in to the Pi can read the file.
 
+## Barcode scanner
+
+The GM861 plugs into any free USB port and must be in USB virtual serial port mode (setup codes in `hardware/wiring/`). Check that the Pi sees it: `ls -l /dev/ttyACM*`. The Pi's user must be in the `dialout` group (`id -nG`). The Hub finds the scanner within 5 seconds, with no restart: `journalctl --user -u familyhub | grep scanner`.
+
 ## Restarting the Pi
 
 `bash pi/deploy.sh --reboot` restarts the Pi and checks that the Hub and the fridge screen came back. Add `--reboot` after a commit to install it first. Most updates don't need a restart.

@@ -2,7 +2,7 @@
 
 **Family Hub OS**: the software for the Salois Family Hub, a self-hosted family dashboard that runs on a Raspberry Pi in a 3D-printed enclosure on the fridge (the "Fridge Hub").
 
-> **Status: 0.1.0 "Alpha - Bloom".** The Bloom interface on the fridge and on phones, saving on the Pi. Run it with `pnpm start` (or `node apps/server/src/server.js`) and open http://localhost:8080. Install on the Pi with `bash pi/install.sh`.
+> **Status: 0.1.2 "Alpha - Bloom".** The Bloom interface on the fridge and on phones, saving on the Pi. Run it with `pnpm start` (or `node apps/server/src/server.js`) and open http://localhost:8080. Install on the Pi with `bash pi/install.sh`.
 
 ## Layout
 
