@@ -557,11 +557,11 @@ V.settings = () => {
 /* ----- not yet ----- */
 V.scan = () => header('scan', 'Scan') + `<div class="ab"><div class="empty" style="flex:1">${gl('scan', 130, 'var(--u)', 1.6)}<p class="h3">The scanner arrives in early January</p><p class="sm">Once the GM861 is in the chin, holding an empty box under the screen will ask "Add Cheerios?" from any screen. Until then, add items in Shopping.</p>${btn('go', gl('shopping', 28, '#fff') + 'Open Shopping', 'big', { v: 'shopping' })}</div></div>`;
 /* ----- meds: the Pi checks the PIN, and nothing here is kept once the list locks ----- */
-const med = { token: null, rows: [], pin: '', msg: '', busy: false };
+const med = { token: null, rows: [], updated: null, pin: '', msg: '', busy: false };
 const MED_IDLE = 2 * 60e3;
 function lockMeds() {
   if (med.token) fetch('/api/meds/lock', { method: 'POST', headers: { 'X-Meds-Token': med.token } }).catch(() => {});
-  Object.assign(med, { token: null, rows: [], pin: '', msg: '' });
+  Object.assign(med, { token: null, rows: [], updated: null, pin: '', msg: '' });
   if (ui.sheet && ui.sheet.med) ui.sheet = null;
   if (ui.toast && ui.toast.med) ui.toast = null;
 }
@@ -577,16 +577,22 @@ async function medSave(method, path, body, done) {
   if (r.status === 401) return;
   if (r.status !== 200) return toast('That was not saved. Try again.');
   if (!med.token) return; // locked while saving
-  med.rows = r.rows; render(); medToast(done);
+  med.rows = r.rows; med.updated = r.updated; render(); medToast(done);
+}
+const shortDate = (k) => { const d = fromKey(k); return `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}, ${d.getFullYear()}`; };
+function medUpdated() {
+  if (!med.updated) return `<span>Last updated<b>No date yet</b></span>${btn('medDate', 'Add date', 'pill')}`;
+  const days = Math.max(0, Math.round((fromKey(todayKey()) - fromKey(med.updated)) / 864e5));
+  return `<span>Last updated<b>${shortDate(med.updated)} <i>${days === 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago'}</i></b></span>${btn('medDate', 'Change', 'pill')}`;
 }
 function medCard(slot) {
   const am = slot === 'am'; const rows = med.rows.filter((r) => r.slot === slot).sort((a, b) => a.name.localeCompare(b.name));
   const { items, pager } = paged(rows, 4, 'med' + slot);
   return `<div class="mc"><div class="mh">${gl(am ? 'sun' : 'moon', 40, am ? '#d97706' : '#7c3aed', 2.4)}<b>${am ? 'AM' : 'PM'}</b>${btn('medAdd', gl('plus', 22, 'currentColor', 3) + 'Add', 'pill', { slot })}</div>
-${items.length ? `<div class="mt"><span>Medication</span><span>Dosage</span></div>${items.map((r) => btn('medOpen', `<span>${esc(r.name)}</span><em>${esc(r.dose)}</em>`, 'mr', { id: r.id })).join('')}${pager}` : `<p class="sm" style="padding:6px 0 18px">Nothing in the ${am ? 'AM' : 'PM'} list yet.</p>`}</div>`;
+${items.length ? `<div class="mt"><span>Medication</span><span>Dosage</span></div>${items.map((r) => btn('medOpen', `<span>${esc(r.name)}</span>${r.dose.length <= 14 ? `<em class="one">${esc(r.dose)}</em>` : `<em>${esc(r.dose).replace(/(\d) (?=[a-z])/gi, '$1&nbsp;')}</em>`}`, 'mr', { id: r.id })).join('')}${pager}` : `<p class="sm" style="padding:6px 0 18px">Nothing in the ${am ? 'AM' : 'PM'} list yet.</p>`}</div>`;
 }
 V.meds = () => {
-  if (med.token) return header('meds', 'Meds', btn('medLock', gl('lock', 24, 'currentColor', 2.6) + 'Lock', 'pill')) + `<div class="ab meds">${medCard('am')}${medCard('pm')}<p class="foot" style="margin-top:auto">Tap a medication to change or delete it. Locks when you leave.</p></div>`;
+  if (med.token) return header('meds', 'Meds', btn('medLock', gl('lock', 24, 'currentColor', 2.6) + 'Lock', 'pill')) + `<div class="ab meds"><div class="mup">${medUpdated()}</div>${medCard('am')}${medCard('pm')}<p class="foot" style="margin-top:auto">Tap a medication to change or delete it. Locks when you leave.</p></div>`;
   return header('meds', 'Meds') + `<div class="ab"><div class="mpin">${gl('lock', 76, 'var(--u)', 2)}<p class="h3" role="status">${esc(med.msg || 'Enter the PIN')}</p>
 <div class="mdots" aria-label="${med.pin.length} of 4 digits entered">${[0, 1, 2, 3].map((i) => `<i class="${i < med.pin.length ? 'y' : ''}"></i>`).join('')}</div>
 <div class="mpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => btn('medKey', n, '', { n })).join('')}${btn('go', 'Cancel', 'n', { v: 'home' })}${btn('medKey', 0, '', { n: 0 })}${btn('medBack', 'Delete', 'n')}</div></div></div>`;
@@ -705,6 +711,15 @@ SHEETS.med = () => {
   const r = med.rows.find((x) => x.id === ui.sheet.id); if (!r) return '';
   return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>${esc(r.name)}</h3>${btn('closeSheet', 'Close', 'pill')}</div><p class="sm">${r.slot.toUpperCase()} · ${esc(r.dose)}</p>
 <div class="medacts">${btn('medEdit', 'Change name', 'ghost', { f: 'name' })}${btn('medEdit', 'Change dosage', 'ghost', { f: 'dose' })}${btn('medMove', `Move to ${r.slot === 'am' ? 'PM' : 'AM'}`, 'ghost')}${btn('medDel', 'Delete', 'ghost')}</div></div>`;
+};
+SHEETS.medDate = () => {
+  const s = ui.sheet; const d = fromKey(s.date); const last = s.date === todayKey();
+  const step = (f, label) => `<div class="step">${btn('medDateStep', gl('up', 32, 'currentColor', 3), 'pg', { f, d: 1 }).replace('<button', `<button aria-label="Later ${f}"${last ? ' disabled' : ''}`)}<b style="font-size:44px">${label}</b>${btn('medDateStep', gl('down', 32, 'currentColor', 3), 'pg', { f, d: -1 }).replace('<button', `<button aria-label="Earlier ${f}"`)}</div>`;
+  return `<div class="sheet"><span class="grab"></span><div class="shd"><h3>Last updated</h3>${btn('closeSheet', 'Cancel', 'pill')}</div>
+<p class="sm">When was this list last checked or changed? Adding or changing a medication sets it to today.</p>
+<div class="mdate">${step('month', MONTHS[d.getMonth()].slice(0, 3))}${step('day', d.getDate())}${step('year', d.getFullYear())}</div>
+<div class="chips">${btn('medDateToday', 'Today', 'pill' + (last ? ' on' : ''))}<span class="sm" style="align-self:center">${DAYS_LONG[d.getDay()]}</span></div>
+${btn('medDateSave', gl('check', 32, '#fff', 3) + 'Save date', 'big')}</div>`;
 };
 SHEETS.confirm = () => {
   const s = ui.sheet;
@@ -828,7 +843,7 @@ const A = {
     med.busy = true;
     try {
       const r = await medApi('POST', '/unlock', { pin: med.pin });
-      if (r.status === 200) { med.token = r.token; med.rows = r.rows; }
+      if (r.status === 200) { med.token = r.token; med.rows = r.rows; med.updated = r.updated; }
       else med.msg = r.status === 429 ? `Too many wrong PINs. Wait ${Math.ceil(r.seconds / 60)} min.` : r.status === 409 ? 'No PIN is set on the Pi yet' : r.status === 403 ? 'Wrong PIN. Try again.' : 'Something went wrong. Try again.';
     } catch { med.msg = "Can't reach the Hub"; }
     med.pin = ''; med.busy = false; lastTouch = Date.now(); render();
@@ -839,6 +854,18 @@ const A = {
     onDone: (name) => openText({ med: true, plain: true, num: true, title: `Dosage for ${name}`, placeholder: '10 mg', go: 'Save', slots: [d.slot],
       extra: () => `<div class="chips">${[['am', 'AM only'], ['pm', 'PM only'], ['am,pm', 'AM and PM']].map(([v, l]) => btn('medSlots', l, 'pill' + (ui.sheet.slots.join() === v ? ' on' : ''), { v })).join('')}</div>`,
       onDone: (dose, s) => medSave('POST', '', { name, dose, slots: s.slots }, 'Medication added') }) }),
+  medDate: () => { ui.sheet = { type: 'medDate', med: true, date: med.updated || todayKey() }; renderLayer(); },
+  medDateToday: () => { ui.sheet.date = todayKey(); renderLayer(); },
+  medDateStep: (d) => {
+    const s = ui.sheet; const n = Number(d.d); const t = fromKey(s.date);
+    let to = addDays(t, n);
+    if (d.f !== 'day') { // keep the day, or the month's last day when it is shorter
+      const y = t.getFullYear() + (d.f === 'year' ? n : 0); const m = t.getMonth() + (d.f === 'month' ? n : 0);
+      to = new Date(y, m, Math.min(t.getDate(), new Date(y, m + 1, 0).getDate()));
+    }
+    const k = key(to); s.date = k > todayKey() ? todayKey() : k; renderLayer();
+  },
+  medDateSave: () => { const { date } = ui.sheet; ui.sheet = null; renderLayer(); return medSave('POST', '/updated', { date }, 'Date saved'); },
   medSlots: (d) => { ui.sheet.slots = d.v.split(','); renderLayer(); },
   medOpen: (d) => { ui.sheet = { type: 'med', med: true, id: d.id }; renderLayer(); },
   medEdit: (d) => { const r = med.rows.find((x) => x.id === ui.sheet.id); openText({ med: true, plain: true, title: d.f === 'name' ? 'Change name' : `Dosage for ${r.name}`, value: r[d.f], go: 'Save', onDone: (t) => medSave('PATCH', '/' + r.id, { [d.f]: t }, 'Medication changed') }); },
