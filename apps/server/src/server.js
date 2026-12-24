@@ -11,7 +11,7 @@ import { openStore, COLLECTIONS } from './store.js';
 import { openMeds } from './meds.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = '0.1.0';
+const VERSION = '0.1.1';
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || '0.0.0.0';
 const DATA_DIR = process.env.DATA_DIR || path.join(os.homedir(), 'familyhub', 'data');

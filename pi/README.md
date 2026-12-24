@@ -13,7 +13,8 @@ Raspberry Pi setup for the Fridge Hub (Pi 3 B+, Raspberry Pi OS Lite, cage + Chr
 | Screen-sized photos | `~/familyhub/photos/display` (made by `make-display-photos.sh`) |
 | Service | `familyhub.service` (systemd), port 8080 |
 
-- `install.sh`: install or update the app and restart the service. Data is kept.
+- `deploy.sh`: the usual way to update the Hub, in one step, from a computer that can sign in to the Pi: `bash pi/deploy.sh <commit>`. It runs `apply-release.sh` on the Pi, which saves the old code, installs, restarts the Hub, checks it, and puts the old code back if a check fails. No sudo, and saved data is only read.
+- `install.sh`: first install on a new Pi. It needs sudo. Data is kept.
 - `make-display-photos.sh`: resize photos to 1280 px for smooth slideshows.
 - After an update, open pages on the fridge and on phones reload themselves (0.0.10): once on the lock screen, or on Home with no taps for 10 seconds.
 - `kiosk.md`: how the kiosk opens the app.
@@ -22,7 +23,7 @@ Logs: `journalctl -u familyhub -f`.
 
 ## Meds PIN
 
-Set or change the PIN on the Pi: `cd ~/familyhub/app && node apps/server/src/set-meds-pin.js`, then type the 4 digits. Saved medications stay as they are, and no restart is needed. After 5 wrong PINs in a row, each new try waits 5 minutes. The list locks when you leave it or stop using it for 2 minutes. The PIN keeps out children and guests; anyone who can sign in to the Pi can read the file.
+Set or change the PIN on the Pi: `cd ~/familyhub/app && node apps/server/src/set-meds-pin.js`, then type the 4 digits. Saved medications stay as they are, and no restart is needed. The list shows the day it was last updated: any change sets it to today, and it can also be set by hand (0.1.1). After 5 wrong PINs in a row, each new try waits 5 minutes. The list locks when you leave it or stop using it for 2 minutes. The PIN keeps out children and guests; anyone who can sign in to the Pi can read the file.
 
 ## Phone access over Tailscale
 

@@ -11,6 +11,13 @@ const SESSION = 5 * 60e3;         // an unlocked list closes this long after its
 const MAX = 200;                  // longer text is refused, never cut: a cut dosage would be wrong
 const SLOTS = ['am', 'pm'];
 
+const dayKey = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// A real calendar day that isn't in the future: "2026-02-30" and tomorrow are refused.
+function pastDay(v) {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [y, m, d] = v.split('-').map(Number);
+  return dayKey(new Date(y, m - 1, d)) === v && v <= dayKey(new Date());
+}
 const scrypt = (pin, salt) => crypto.scryptSync(String(pin), Buffer.from(salt, 'hex'), 32);
 
 export function openMeds(dir) {
@@ -21,6 +28,7 @@ export function openMeds(dir) {
     fs.writeFileSync(tmp, JSON.stringify(db), { mode: 0o600 });
     fs.renameSync(tmp, file);
   };
+  const view = (db) => ({ rows: db.rows, updated: db.updated || null }); // updated: the day the list was last known to be right
   const sessions = new Map();     // token -> when it closes
   let wrong = 0; let waitUntil = 0;
 
@@ -55,12 +63,18 @@ export function openMeds(dir) {
         for (const [t, ends] of sessions) if (ends < Date.now()) sessions.delete(t);
         const fresh = crypto.randomBytes(24).toString('hex');
         sessions.set(fresh, Date.now() + SESSION);
-        return [200, { token: fresh, rows: read().rows }];
+        return [200, { token: fresh, ...view(read()) }];
       }
       if (action === 'lock' && method === 'POST') { sessions.delete(token); return [200, { ok: true }]; }
       if (!open(token)) return [401, { error: 'locked' }];
 
       const db = read();
+      if (action === 'updated' && method === 'POST') {
+        if (!pastDay(body.date)) return [400, { error: 'bad date' }];
+        db.updated = body.date;
+        write(db);
+        return [200, view(db)];
+      }
       if (!action && method === 'POST') {
         const name = text(body.name); const dose = text(body.dose);
         const slots = SLOTS.filter((s) => Array.isArray(body.slots) && body.slots.includes(s));
@@ -75,8 +89,9 @@ export function openMeds(dir) {
         if (!db.rows.some((r) => r.id === action)) return [404, { error: 'not found' }];
         db.rows = db.rows.filter((r) => r.id !== action);
       } else return [404, { error: 'not found' }];
+      db.updated = dayKey(new Date()); // any change to a medication counts as an update
       write(db);
-      return [200, { rows: db.rows }];
+      return [200, view(db)];
     },
   };
 }

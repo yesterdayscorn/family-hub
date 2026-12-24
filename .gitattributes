@@ -1,0 +1,2 @@
+# Shell scripts run on the Pi, so they keep Unix line endings on Windows too.
+*.sh text eol=lf
