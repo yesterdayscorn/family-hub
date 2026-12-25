@@ -93,7 +93,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 .wear{width:100%;border-collapse:collapse;font-size:15px}.wear td,.wear th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left}
 .steps{padding-left:22px}.steps li{margin:8px 0}
 </style></head><body>
-<header><span class="ver">Plan v2.14 · Dec 13, 2026</span><div class="stripe"><i></i><i></i><i></i><i></i></div><div class="wrap hero">
+<header><span class="ver">Plan v2.15 · Dec 24, 2026</span><div class="stripe"><i></i><i></i><i></i><i></i></div><div class="wrap hero">
 <div><h1>Fridge Hub master plan</h1>
 <p class="lead">The <b>Fridge Hub</b>: a 10.1" touchscreen, a Raspberry Pi and a barcode scanner in one magnetic lavender housing on the side of the fridge. It runs <b>Family Hub OS</b>, reached privately over your Tailscale network. Together they make the <b>Salois Family Hub</b>.</p>
 <div class="facts"><div><b>≈ $201</b><span>new parts, using your Pi 3 B+ and your printer</span></div><div><b>$0 / mo</b><span>Tailscale's free plan covers up to 6 people</span></div><div><b>5 weekends</b><span>from ordering to the finished cord cover</span></div></div></div>
@@ -227,7 +227,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 <li><b>Pi height.</b> The Pi sits on 2 mm standoffs on the cover, with its parts facing the screen. Check that the USB and network jacks clear the screen's back with the cover closed.</li>
 <li><b>Depth.</b> The finished Fridge Hub is about 30 mm deep, plus 2 mm magnet pads, so about 32 mm off the fridge. That's 4 mm more than the 28 mm estimate, because the Pi's 16 mm USB jacks set the depth of the chin.</li>
 </ol>
-<div class="decide"><b class="tag">Changed in v0.1</b>Modelling showed the Pi's pin header ends 1 mm from the back of the screen, so jumper plugs won't fit on it. The scanner now connects over <b>USB</b> instead, to a spare USB jack in the chin. It's simpler to set up, too: no serial port and no voltage check. See <a href="#wiring">Scanner wiring</a>.</div>
+<div class="decide"><b class="tag">Changed in v0.1</b>Modelling showed the Pi's pin header ends 1 mm from the back of the screen, so jumper plugs won't fit on it. The scanner now connects over <b>USB</b> instead, to a spare USB jack in the chin. It's simpler to set up, too: no serial port. Check the scanner's voltage first. See <a href="#wiring">Scanner wiring</a>.</div>
 <h3>How the parts go together</h3>
 <ol class="steps">
 <li>Melt the three M3 heat-set inserts into the chin bosses with the soldering iron at about 220 °C. Press slowly, keep it straight, and stop flush.</li>
@@ -353,14 +353,14 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 <li><b>Ordered Dec 13, arrives by Jan 4.</b> Until then a printed <b>scanner blank</b> fills the 25 mm hole: a lavender plug with a flush face and a light snap-fit, so it pops out from behind when the scanner arrives.</li></ul></div></div>
 </section>
 <section id="wiring"><h2>Scanner wiring, made simple (USB)</h2>
-<p class="sub">The scanner plugs into one of the Pi's USB jacks, through a short USB cable that you cut and solder to the scanner's wires. Four joints, about 30 minutes, the same on a Pi 3 B+ or a Pi 4. The Pi sees it as a plain USB device, so there's no serial port to set up and no voltage check.</p>
+<p class="sub">The scanner plugs into one of the Pi's USB jacks, through a short USB cable that you cut and solder to the scanner's wires. It works the same on a Pi 3 B+ or a Pi 4. <b>Corrected Dec 24:</b> the maker's manual says the 6-wire GM861 runs on 3.3 V, not 5 V, so it needs a small regulator board on the red wire. Only the separate GM861-USB version takes 5 V.</p>
 <div class="dz big"><svg viewBox="0 0 640 300" role="img" aria-label="USB wiring: the scanner's VCC wire joins the USB cable's red wire, GND joins black, D+ joins green and D− joins white, each with solder and heat-shrink. The cut USB cable ends in a 90 degree USB-A plug that goes into the Pi." style="width:100%;height:auto">
 <rect width="640" height="300" rx="16" fill="light-dark(#f6f1ff,#211a2d)"/>
-<rect x="30" y="90" width="110" height="110" rx="14" fill="#2f2f36"/><circle cx="85" cy="145" r="30" fill="#111"/><text x="44" y="226" font-size="13">GM861 scanner</text>
+<rect x="30" y="90" width="110" height="110" rx="14" fill="#2f2f36"/><circle cx="85" cy="145" r="30" fill="#111"/><text x="44" y="226" font-size="13">6-wire GM861</text>
 <g font-size="13" font-weight="800">
 <text x="160" y="80">scanner wire</text><text x="400" y="80">cut USB cable</text>
-<text x="160" y="112">VCC (5 V)</text><text x="160" y="152">GND</text><text x="160" y="192">D+</text><text x="160" y="232">D−</text>
-<text x="400" y="112">red</text><text x="400" y="152">black</text><text x="400" y="192">green</text><text x="400" y="232">white</text></g>
+<text x="160" y="112">VCC (3.3 V)</text><text x="160" y="152">GND</text><text x="160" y="192">D+</text><text x="160" y="232">D−</text>
+<text x="400" y="112">3.3 V regulator, then red</text><text x="400" y="152">black</text><text x="400" y="192">green</text><text x="400" y="232">white</text></g>
 <g stroke-width="5" fill="none"><path d="M140 108 H250" stroke="#ef4444"/><path d="M290 108 H390" stroke="#ef4444"/>
 <path d="M140 148 H250" stroke="#111827"/><path d="M290 148 H390" stroke="#111827"/>
 <path d="M140 188 H250" stroke="#16a34a"/><path d="M290 188 H390" stroke="#16a34a"/>
@@ -375,14 +375,14 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 <div><b>2 · Heat-shrink, solder, iron, strippers</b><span>On hand. A "helping hands" clip makes the joints easier.</span></div>
 <div><b>3 · Multimeter</b><span>On hand. Used for one check: which USB wire is which, if the colours are unusual.</span></div>
 </div>
-<div class="decide"><b class="tag">First</b>Get the seller's <b>wire chart</b> for the scanner's white plug, and look for the four USB wires: VCC (5 V), GND, D+ and D−. Most GM861 boards run on 5 V from USB. If the chart says the module is <b>3.3 V only</b>, stop and tell me: it then needs a $2 regulator board between them.</div>
+<div class="decide"><b class="tag">First</b>Get the seller's <b>wire chart</b> for the scanner's white plug, and look for the four USB wires: VCC (5 V), GND, D+ and D−. The maker's manual for the 6-wire GM861 gives, by plug position: 1 D+, 2 D−, 3 GND, 4 RX, 5 TX, 6 VCC (3.3 V). In its photo those wires are white, blue, green, yellow, black and red, so <b>the scanner's green is ground and its black is data</b>. Go by position, not colour. The 3.3 V regulator board (AMS1117-3.3 module) sits between USB red (IN) and VCC (OUT), with its GND on the black wire. The GM861-USB version takes 5 V and needs no regulator, but check its own chart.</div>
 <h3>Steps</h3>
 <ol class="steps">
-<li><b>Set the scanner's mode first.</b> Plug the scanner into your PC with its own cable if it came with one. Scan two setup codes from the GM861 manual: <b>USB virtual serial (CDC)</b> output and <b>sensing mode</b> (it scans when something is held in front of it). I'll print the exact codes in the plan when the manual is in hand. If it didn't come with a cable, do this after step 6 with the Pi.</li>
+<li><b>After soldering, set the scanner's mode on your PC.</b> Scan a cereal box into Notepad first: the number should type itself. Then scan the two codes on the setup sheet (<code>hardware/wiring/scanner-setup-codes.pdf</code>), in order: <b>Induction Mode</b>, then <b>USB Virtual serial port</b>. Do this before you fit it in step 5.</li>
 <li><b>Prep the scanner.</b> Snip off the white plug, leaving the wires as long as you can. Strip 5 mm off VCC, GND, D+ and D−. Cap any other wires (TX, RX, trigger, LED) with heat-shrink, one at a time.</li>
 <li><b>Prep the USB cable.</b> Cut it 15 cm from the angled USB-A plug. Peel back 4 cm of the outer jacket and the foil. Inside you'll find red, black, green and white. Strip 5 mm off each.</li>
-<li><b>Solder.</b> Slide heat-shrink onto each wire first. Then join VCC to red, GND to black, D+ to green and D− to white. Shrink each joint, then one bigger piece over all four.</li>
-<li><b>Fit it.</b> Push the scanner through the chin's 25 mm hole from the front, tighten its nut from behind, and lay the cable along the chin floor to the Pi's inner USB stack, bottom port.</li>
+<li><b>Solder.</b> Slide heat-shrink onto each wire first. Then join GND to black, D+ to green and D− to white. For the 6-wire GM861, join USB red to the regulator's IN, check for 3.3 V at its OUT, and only then join OUT to VCC. Shrink each joint, then one bigger piece over all four.</li>
+<li><b>Fit it.</b> Push the scanner through the chin's 25 mm hole from the front, tighten its nut from behind, and lay the cable along the chin floor to any free USB port on the Pi. Wrap the regulator in heat-shrink and tape it down.</li>
 <li><b>Test.</b> I run one command on the Pi over Tailscale to see it appear (<code>ls /dev/ttyACM*</code>), then turn on scan-to-shopping in Family Hub OS. Scan a cereal box and "Add to shopping?" pops up on the fridge.</li>
 </ol>
 <p class="small" style="color:var(--mut)">Why USB and not the pin header: in the thin housing the Pi's pins end 1 mm from the screen, so a jumper plug can't fit. USB also needs no level shifting and works the same on a Pi 4. The female jumper wires aren't needed any more.</p>

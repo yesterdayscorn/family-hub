@@ -64,7 +64,7 @@ h1{font:700 clamp(32px,5vw,46px)/1.05 "Cabin Sketch",cursive;margin:24px 0 8px}
 details{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 16px}
 summary{cursor:pointer;font-weight:800;min-height:32px;display:flex;align-items:center}
 </style></head><body>
-<header style="position:relative"><span style="position:absolute;top:16px;right:max(16px,4vw);background:#c3aee8;color:#2e1065;font:800 13px Nunito,sans-serif;border-radius:999px;padding:4px 12px;z-index:2">Wizard v1.9 · Dec 13, 2026</span><div class="stripe"><i></i><i></i><i></i><i></i></div><div class="wrap">
+<header style="position:relative"><span style="position:absolute;top:16px;right:max(16px,4vw);background:#c3aee8;color:#2e1065;font:800 13px Nunito,sans-serif;border-radius:999px;padding:4px 12px;z-index:2">Wizard v1.10 · Dec 24, 2026</span><div class="stripe"><i></i><i></i><i></i><i></i></div><div class="wrap">
 <h1>Fridge Hub Project Wizard</h1>
 <p class="sub">One day at a time. Weekdays stay small, Wednesdays are off, and weekends are build days. Delay a step and the whole schedule moves with it.</p>
 <div class="meta">
@@ -126,8 +126,8 @@ const T=[
 {id:'mount',s:3,t:'Mount it on the fridge',d:'Put the housing on the right side panel where the calendars were, and give it a firm tug to test the grip. Run the two power cords loosely around the rear corner to the outlet with temporary clips. Set the night schedule and brightness.'},
 {id:'settle1',s:1,g:2,t:'Live with it: note tweaks',d:'Use it for a few days. Note the screen height, glare, and anything on the fridge screen you\'d change.'},
 {id:'settle2',s:1,g:3,c:1,t:'Send Claude your tweak list',d:'Share what you noticed. I adjust the fridge screen and the hub.'},
-{id:'scanwire',s:2,n:'scan',t:'Solder the scanner wires',d:'The scanner is here. Follow the plan\'s Scanner wiring (USB) section: set USB serial and sensing mode with the manual\'s setup codes, cut the white plug, solder VCC, GND, D+ and D− to the red, black, green and white wires of the cut angled USB cable, heat-shrink each joint, and cap the unused wires. Use the seller\'s wire chart.'},
-{id:'scaninstall',s:2,c:1,t:'Install the scanner and turn it on',d:'Lift the Fridge Hub off, open the shell, pop out the blank, fit the scanner with its nut, and plug its angled USB plug into the Pi\'s inner USB stack, bottom port. Tell Claude, and I switch on scan-to-shopping in Family Hub OS.'},
+{id:'scanwire',s:2,n:'scan',t:'Solder the scanner wires',d:'The scanner is here. Follow the plan\'s Scanner wiring (USB) section: the 6-wire GM861 runs on 3.3 V, so it needs a small 3.3 V regulator board on the red USB wire (the GM861-USB version takes 5 V). Go by the plug positions in the wiring picture, not by wire colour. Heat-shrink each joint, cap the unused wires, then scan the two setup codes on your PC.'},
+{id:'scaninstall',s:2,c:1,t:'Install the scanner and turn it on',d:'Lift the Fridge Hub off, open the shell, pop out the blank, fit the scanner with its nut, and plug its angled USB plug into any free USB port on the Pi. Tell Claude, and I switch on scan-to-shopping in Family Hub OS.'},
 {id:'route',s:2,t:'Measure the cord path',d:'With everything settled, measure the cord path: along the side panel, around the 90° rear corner and down to the outlet. Photos help. Send them to Claude.'},
 {id:'askrace',s:1,c:1,t:'Ask Claude to design the cord cover',d:'I design slim snap-together sections, a rounded corner piece, end caps and magnet pockets from your measurements.'},
 {id:'printrace',s:1,t:'Start printing the cord cover straights',d:'Print them in the lavender PETG. Plate several sections at once and let them run.'},

@@ -9,9 +9,10 @@ import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { openStore, COLLECTIONS } from './store.js';
 import { openMeds } from './meds.js';
+import { openReader, lookUp, cleanCode } from './scanner.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const VERSION = '0.1.1';
+const VERSION = '0.1.2';
 const PORT = Number(process.env.PORT || 8080);
 const HOST = process.env.HOST || '0.0.0.0';
 const DATA_DIR = process.env.DATA_DIR || path.join(os.homedir(), 'familyhub', 'data');
@@ -26,8 +27,8 @@ const meds = openMeds(DATA_DIR);
 
 /* ---------- live updates (Server-Sent Events) ---------- */
 const clients = new Set();
-function broadcast(kind) {
-  for (const res of clients) res.write(`data: ${JSON.stringify({ kind, at: Date.now() })}\n\n`);
+function broadcast(kind, more) {
+  for (const res of clients) res.write(`data: ${JSON.stringify({ kind, at: Date.now(), ...more })}\n\n`);
 }
 setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 25000).unref();
 
@@ -84,6 +85,24 @@ async function refreshWeather() {
 }
 refreshWeather();
 setInterval(refreshWeather, 30 * 60 * 1000).unref();
+
+/* ---------- barcode scanner (0.1.2) ---------- */
+// Each scan is announced once with isNew. If the name had to be looked up, a second message brings it.
+const scanRow = (code) => { const p = store.product(code) || {}; return { code, name: p.name || '', size: p.size || '', at: p.at || null }; };
+async function scanned(code) {
+  const known = store.product(code, { at: Date.now() });
+  const id = `${code}-${known.at}`;
+  if (known.name) return broadcast('scan', { scan: { ...scanRow(code), id, isNew: true } });
+  broadcast('scan', { scan: { ...scanRow(code), id, isNew: true, looking: true } });
+  let offline = false;
+  try {
+    const found = await lookUp(code, VERSION);
+    if (found && !store.product(code).name) store.product(code, found);
+  } catch (err) { offline = true; console.warn('product lookup failed:', err.message); }
+  broadcast('scan', { scan: { ...scanRow(code), id, offline } });
+}
+const scanner = openReader((code) => scanned(code).catch((err) => console.error(err)), () => broadcast('scans'));
+const recentScans = () => Object.keys(store.state.products).map(scanRow).filter((r) => r.at).sort((a, b) => b.at - a.at).slice(0, 20);
 
 /* ---------- http helpers ---------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -170,6 +189,16 @@ const server = http.createServer(async (req, res) => {
       // Errors here are answered without details, so a PIN or a medication never reaches the log.
       try { return send(res, ...meds.handle(req.method, m[1], await readBody(req), req.headers['x-meds-token'])); }
       catch { console.error('meds request failed'); return send(res, 400, { error: 'meds request failed' }); }
+    }
+    if (p === '/api/scans' && req.method === 'GET') return send(res, 200, { connected: scanner.connected, recent: recentScans() });
+    m = p.match(/^\/api\/scans\/(\d+)$/);
+    if (m && req.method === 'PATCH') { // the family's own name for a product
+      const code = cleanCode(m[1]); const name = String((await readBody(req)).name || '').trim().slice(0, 80);
+      if (!code || !store.product(code)) return send(res, 404, { error: 'not found' });
+      if (!name) return send(res, 400, { error: 'name needed' });
+      store.product(code, { name });
+      broadcast('scans');
+      return send(res, 200, scanRow(code));
     }
     if (p === '/api/settings' && req.method === 'PATCH') {
       const body = await readBody(req);
