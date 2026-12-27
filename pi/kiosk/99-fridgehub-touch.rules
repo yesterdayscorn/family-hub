@@ -1,0 +1,2 @@
+# Turn touch 90 degrees so taps land where the rotated picture shows them.
+ENV{ID_INPUT_TOUCHSCREEN}=="1", ENV{LIBINPUT_CALIBRATION_MATRIX}="0 -1 1 1 0 0"

@@ -1,0 +1,15 @@
+# Family Hub OS server, run as a user service (no sudo needed once lingering is on, so it starts at boot).
+[Unit]
+Description=Family Hub OS server
+After=network.target
+
+[Service]
+WorkingDirectory=%h/familyhub/app
+Environment=PORT=8080
+Environment=DATA_DIR=%h/familyhub/data
+ExecStart=/usr/bin/node apps/server/src/server.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target
